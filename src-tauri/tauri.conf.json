@@ -1,0 +1,46 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Calculadora 3D",
+  "version": "1.0.0",
+  "identifier": "cl.full3dpuq.calculadora3d",
+  "build": {
+    "frontendDist": "../docs"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Calculadora 3D · Full3DPuq",
+        "width": 520,
+        "height": 900,
+        "minWidth": 360,
+        "minHeight": 560,
+        "resizable": true,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "Full3DPuq",
+    "shortDescription": "Cotizador de impresión 3D",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Spanish"],
+        "installerIcon": "icons/icon.ico"
+      }
+    }
+  }
+}

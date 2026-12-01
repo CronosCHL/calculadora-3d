@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculadora 3D · Full3DPuq</title>
+<meta name="theme-color" content="#E8590C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Calc 3D">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23E8590C'/%3E%3Cpath d='M32 12 50 22v20L32 52 14 42V22z' fill='none' stroke='white' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M14 22l18 10 18-10M32 32v20' fill='none' stroke='white' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#F6F4F1; --card:#FFFFFF; --ink:#1F1B16; --muted:#6B6359; --line:#E6E0D8;
+  --accent:#E8590C; --accent-ink:#FFFFFF; --accent-soft:#FDEBDD;
+  --ok:#2B8A3E; --warn:#B7791F; --bad:#C92A2A; --info:#1C64B8;
+  --radius:14px; --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#141210;--card:#1E1B18;--ink:#F2EEE9;--muted:#A69C90;--line:#332E29;--accent-soft:#3A2416;--shadow:none}
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 16px 8px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+header .logo{width:32px;height:32px;border-radius:9px;background:var(--accent);display:grid;place-items:center;flex:none}
+header h1{font-size:17px;margin:0;line-height:1.1}
+header small{color:var(--muted);font-size:12px}
+main{max-width:760px;margin:0 auto;padding:12px}
+.tab{display:none}.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid .full{grid-column:1/-1}
+@media (min-width:640px){.grid.g3{grid-template-columns:1fr 1fr 1fr}}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:42px}
+textarea{min-height:64px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+.unit{position:relative}.unit input{padding-right:46px}.unit span{position:absolute;right:10px;bottom:11px;font-size:12px;color:var(--muted);pointer-events:none}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px;min-height:42px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+button.ghost{background:transparent}
+button.danger{color:var(--bad)}
+button.icon{min-width:42px;padding:0}
+.row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.row>*{flex:1}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.actions button{flex:1;min-width:120px}
+.fil-row{display:grid;grid-template-columns:1fr 92px 42px;gap:8px;align-items:end;padding:10px 0;border-top:1px dashed var(--line)}
+.fil-row:first-child{border-top:0;padding-top:0}
+.fil-row .lote{grid-column:1/3}
+.price{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:12px;border-radius:12px;background:var(--accent-soft);margin-bottom:10px}
+.price b{font-size:30px;letter-spacing:-.02em}
+.price span{color:var(--muted);font-size:13px}
+table.bd{width:100%;border-collapse:collapse;font-size:14px}
+table.bd td{padding:5px 0;border-bottom:1px solid var(--line)}
+table.bd td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.bd tr.sum td{font-weight:600}
+table.bd tr.sub td{color:var(--muted)}
+.hint{font-size:12px;color:var(--muted);margin-top:6px}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--line);color:var(--ink);white-space:nowrap}
+.st-Cotizada{background:#E7EEF8;color:var(--info)}
+.st-Aceptada{background:#FFF3D6;color:var(--warn)}
+.st-En-impresión{background:var(--accent-soft);color:var(--accent)}
+.st-Impresa{background:#EDE7F8;color:#6741D9}
+.st-Entregada{background:#E3F4E6;color:var(--ok)}
+.st-Rechazada,.st-Cancelada{background:#FBE5E5;color:var(--bad)}
+@media (prefers-color-scheme:dark){.chip{filter:saturate(.9) brightness(.95)}}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+@media (min-width:640px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.stat b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+.q{display:block;width:100%;text-align:left;padding:12px;margin-bottom:8px;border-radius:12px}
+.q .top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.q .id{font-weight:700;font-variant-numeric:tabular-nums}
+.q .sub{color:var(--muted);font-size:13px;margin-top:2px;display:flex;justify-content:space-between;gap:8px}
+.q .sub b{color:var(--ink)}
+.empty{text-align:center;color:var(--muted);padding:30px 10px}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;border:0;border-radius:0;background:none;padding:8px 0 10px;min-height:60px;color:var(--muted);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav.tabs button.on{color:var(--accent);font-weight:600}
+nav.tabs svg{width:22px;height:22px}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex}
+.sheet .panel{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 12px calc(16px + env(safe-area-inset-bottom))}
+@media (min-width:760px){.sheet{align-items:center}.sheet .panel{border-radius:18px}}
+.sheet .bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px}
+.sheet .bar h3{margin:0;font-size:18px}
+.timeline{list-style:none;margin:0;padding:0}
+.timeline li{position:relative;padding:0 0 12px 18px;font-size:14px}
+.timeline li:before{content:"";position:absolute;left:4px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.timeline li:after{content:"";position:absolute;left:7.5px;top:16px;bottom:0;width:1px;background:var(--line)}
+.timeline li:last-child:after{display:none}
+.timeline time{display:block;font-size:12px;color:var(--muted)}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.steps button{flex:1 1 auto;font-size:13px;padding:6px 10px;min-height:36px}
+.steps button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+.banner{background:#FFF3D6;color:#7A5200;border-radius:10px;padding:10px;font-size:13px;margin-bottom:12px;display:none}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.kv dt{color:var(--muted)}.kv dd{margin:0}
+.cmp{font-weight:600}.cmp.pos{color:var(--ok)}.cmp.neg{color:var(--bad)}
+.fil-edit{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 0;border-top:1px dashed var(--line)}
+.fil-edit:first-child{border-top:0;padding-top:0}
+@media (min-width:640px){.fil-edit{grid-template-columns:2fr 1fr 1fr 1.2fr 42px}}
+.fil-edit .del{align-self:end}
+.toggle{display:flex;align-items:center;gap:8px;min-height:42px}
+.toggle input{width:20px;height:20px;min-height:0}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 64 64"><path d="M32 8 54 20v24L32 56 10 44V20z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M10 20l22 12 22-12M32 32v24" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg></div>
+  <div><h1>Calculadora 3D</h1><small>Full3DPuq · cotizaciones e impresión</small></div>
+</header>
+
+<main>
+  <div class="banner" id="storageBanner">No se pudo acceder al almacenamiento del dispositivo: los datos se perderán al cerrar. Exporta un respaldo desde Ajustes.</div>
+
+  <!-- ============ COTIZAR ============ -->
+  <section class="tab on" id="tab-cotizar">
+    <div class="card">
+      <h2>Pedido</h2>
+      <div class="grid">
+        <div><label for="q-cliente">Cliente</label><input id="q-cliente" autocomplete="off" placeholder="Nombre"></div>
+        <div><label for="q-contacto">Contacto</label><input id="q-contacto" autocomplete="off" placeholder="@instagram o teléfono"></div>
+        <div class="full"><label for="q-producto">Producto</label><input id="q-producto" autocomplete="off" placeholder="Ej: Llavero personalizado"></div>
+        <div><label for="q-cantidad">Cantidad</label><input id="q-cantidad" inputmode="numeric" value="1"></div>
+        <div><label for="q-impresora">Impresora</label><select id="q-impresora"></select></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Filamentos</h2>
+      <div id="q-items"></div>
+      <button class="ghost" id="addItem" style="width:100%;margin-top:6px">+ Agregar filamento</button>
+      <div class="hint">Gramos por unidad, según el laminador. Los precios se editan en Ajustes → Filamentos.</div>
+    </div>
+
+    <div class="card">
+      <h2>Impresión y extras</h2>
+      <div class="grid g3">
+        <div class="unit"><label for="q-horas">Tiempo de impresión</label><input id="q-horas" inputmode="decimal" value="0"><span>h</span></div>
+        <div class="unit"><label for="q-min">+ minutos</label><input id="q-min" inputmode="numeric" value="30"><span>min</span></div>
+        <div class="unit"><label for="q-trabajo">Post-proceso / atención</label><input id="q-trabajo" inputmode="numeric" value="0"><span>min</span></div>
+        <div class="unit"><label for="q-insumos">Insumos y embalaje</label><input id="q-insumos" inputmode="numeric" value="0"><span>CLP</span></div>
+        <div class="unit"><label for="q-envio">Envío (por pedido)</label><input id="q-envio" inputmode="numeric" value="0"><span>CLP</span></div>
+        <div class="unit"><label for="q-ganancia" id="lbl-ganancia">Ganancia</label><input id="q-ganancia" inputmode="decimal"><span>%</span></div>
+      </div>
+      <div class="hint" id="hint-ganancia"></div>
+    </div>
+
+    <div class="card">
+      <h2>Resultado</h2>
+      <div class="price"><div><span>Precio por unidad</span><br><b id="r-unit">$0</b></div><div style="text-align:right"><span>Total pedido</span><br><b id="r-total" style="font-size:20px">$0</b></div></div>
+      <table class="bd" id="r-table"></table>
+      <div class="actions">
+        <button class="primary" id="btnGuardar">Guardar cotización</button>
+        <button id="btnCompartirNueva">Compartir</button>
+        <button class="ghost" id="btnLimpiar">Limpiar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HISTORIAL ============ -->
+  <section class="tab" id="tab-historial">
+    <div class="stats" id="stats"></div>
+    <div class="card" style="padding:10px">
+      <div class="row">
+        <div style="flex:2"><input id="h-buscar" type="search" placeholder="Buscar ID, cliente o producto"></div>
+        <div><select id="h-estado"><option value="">Todos los estados</option></select></div>
+      </div>
+    </div>
+    <div id="h-lista"></div>
+  </section>
+
+  <!-- ============ AJUSTES ============ -->
+  <section class="tab" id="tab-ajustes">
+    <div class="card">
+      <h2>Costos del taller</h2>
+      <div class="grid">
+        <div class="unit"><label for="s-consumoKw">Consumo de la impresora</label><input id="s-consumoKw" data-s="consumoKw" inputmode="decimal"><span>kW</span></div>
+        <div class="unit"><label for="s-tarifaKwh">Tarifa eléctrica</label><input id="s-tarifaKwh" data-s="tarifaKwh" inputmode="decimal"><span>$/kWh</span></div>
+        <div class="unit"><label for="s-tarifaMaquina">Uso de máquina (desgaste)</label><input id="s-tarifaMaquina" data-s="tarifaMaquina" inputmode="decimal"><span>$/h</span></div>
+        <div class="unit"><label for="s-valorHora">Valor de tu hora de trabajo</label><input id="s-valorHora" data-s="valorHora" inputmode="decimal"><span>$/h</span></div>
+        <div class="unit"><label for="s-falla">Tasa de fallas</label><input id="s-falla" data-s="falla" inputmode="decimal"><span>%</span></div>
+        <div class="unit"><label for="s-comision">Comisión de pago</label><input id="s-comision" data-s="comision" inputmode="decimal"><span>%</span></div>
+      </div>
+      <div class="hint">Consumo: potencia promedio de la impresora (0,35 kW = 350 W). Fallas: se suma ese % al costo para cubrir piezas perdidas (10 % es una referencia razonable si no tienes el dato).</div>
+    </div>
+    <div class="card">
+      <h2>Precio</h2>
+      <div class="grid">
+        <div><label for="s-modoGanancia">Cómo se calcula la ganancia</label>
+          <select id="s-modoGanancia" data-s="modoGanancia">
+            <option value="recargo">Recargo sobre el costo (como tu Excel)</option>
+            <option value="margen">Margen sobre el precio de venta</option>
+          </select></div>
+        <div class="unit"><label for="s-ganancia">Ganancia por defecto</label><input id="s-ganancia" data-s="ganancia" inputmode="decimal"><span>%</span></div>
+        <div><label for="s-redondeo">Redondear precio hacia arriba a</label>
+          <select id="s-redondeo" data-s="redondeo">
+            <option value="0">Sin redondeo</option><option value="10">$10</option><option value="50">$50</option>
+            <option value="100">$100</option><option value="500">$500</option><option value="1000">$1.000</option>
+          </select></div>
+        <div><label>&nbsp;</label><label class="toggle"><input type="checkbox" id="s-iva" data-s="iva"> Sumar IVA (19 %)</label></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Filamentos</h2>
+      <div id="s-filamentos"></div>
+      <button class="ghost" id="addFil" style="width:100%;margin-top:6px">+ Agregar filamento</button>
+    </div>
+    <div class="card">
+      <h2>Trazabilidad</h2>
+      <div class="grid">
+        <div><label for="s-prefijo">Prefijo de los códigos</label><input id="s-prefijo" data-s="prefijo" maxlength="8"></div>
+        <div><label for="s-impresoras">Impresoras (separadas por coma)</label><input id="s-impresoras" data-s="impresoras"></div>
+      </div>
+      <div class="hint">Cada cotización guardada recibe un código correlativo (ej. F3D-0001) y una bitácora con fecha y hora de cada cambio.</div>
+    </div>
+    <div class="card">
+      <h2>Datos y respaldo</h2>
+      <div class="actions" style="margin-top:0">
+        <button id="btnCSV">Exportar a Excel (CSV)</button>
+        <button id="btnBackup">Descargar respaldo</button>
+        <button id="btnImport">Restaurar respaldo</button>
+      </div>
+      <input type="file" id="fileImport" accept=".json,application/json" hidden>
+      <div class="hint">Los datos se guardan solo en este dispositivo. Descarga un respaldo de vez en cuando; con él puedes pasar tu historial del teléfono al PC.</div>
+      <div class="actions"><button class="danger ghost" id="btnReset">Borrar todos los datos</button></div>
+    </div>
+    <p class="hint" style="text-align:center">Calculadora 3D v1.0</p>
+  </section>
+</main>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="cotizar" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2M14 19h2"/></svg>Cotizar</button>
+  <button data-tab="historial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>Historial</button>
+  <button data-tab="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button>
+</nav>
+
+<div class="sheet" id="detalle"><div class="panel" id="detallePanel"></div></div>
+<div class="sheet" id="dialogo"><div class="panel" style="max-width:420px"><p id="dlgTexto" style="margin:6px 0 14px"></p><div class="actions"><button id="dlgNo">Cancelar</button><button class="primary" id="dlgSi">Aceptar</button></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ================= Cálculo (función pura, validada contra el Excel) ================= */
+function num(v){
+  if(typeof v==="number") return isFinite(v)?v:0;
+  if(v==null) return 0;
+  let s=String(v).trim().replace(/\s/g,"").replace(/\$/g,"");
+  if(s==="") return 0;
+  if(s.includes(",")) s=s.replace(/\./g,"").replace(",",".");          // 1.234,5 -> 1234.5
+  else if(/^-?\d{1,3}(\.\d{3})+$/.test(s)) s=s.replace(/\./g,"");      // 15.000 -> 15000
+  const n=parseFloat(s); return isFinite(n)?n:0;
+}
+function calcular(q,p){
+  const cant=Math.max(1,Math.round(num(q.cantidad))||1);
+  const horas=num(q.horas);
+  const material=(q.items||[]).reduce((s,it)=>s+num(it.precioKg)/1000*num(it.gramos),0);
+  const electricidad=horas*num(p.consumoKw)*num(p.tarifaKwh);
+  const maquina=horas*num(p.tarifaMaquina);
+  const trabajo=num(q.minutosTrabajo)/60*num(p.valorHora);
+  const insumos=num(q.insumos);
+  const base=material+electricidad+maquina+trabajo+insumos;
+  const fallas=base*num(p.falla)/100;
+  const costo=base+fallas;
+  const g=num(q.ganancia!=null&&q.ganancia!==""?q.ganancia:p.ganancia)/100;
+  const neto=p.modoGanancia==="margen"?(g<1?costo/(1-g):costo):costo*(1+g);
+  const com=Math.min(num(p.comision)/100,0.99);
+  const sinIva=neto/(1-com);
+  const comisionMonto=sinIva-neto;
+  const ivaMonto=p.iva?sinIva*0.19:0;
+  const unit=sinIva+ivaMonto;
+  const r=num(p.redondeo);
+  const unitRed=r>0?Math.ceil(unit/r-1e-9)*r:unit;
+  const envio=num(q.envio);
+  const total=unitRed*cant+envio;
+  const sinIvaFinal=p.iva?unitRed/1.19:unitRed;
+  const gananciaUnit=sinIvaFinal*(1-com)-costo;
+  return {cant,horas,material,electricidad,maquina,trabajo,insumos,base,fallas,costo,
+    ganancia:neto-costo,neto,comisionMonto,ivaMonto,unit,unitRed,ajusteRedondeo:unitRed-unit,
+    envio,total,gananciaUnit,gananciaTotal:gananciaUnit*cant,
+    margen:sinIvaFinal>0?gananciaUnit/sinIvaFinal:0,costoTotal:costo*cant};
+}
+/* Costo real a partir de gramos y horas reales (por unidad), con los parámetros guardados en la cotización */
+function calcularReal(c){
+  const re=c.real||{};
+  if(num(re.gramos)<=0&&num(re.horas)<=0) return null;
+  const gEst=c.items.reduce((s,it)=>s+num(it.gramos),0);
+  const factor=num(re.gramos)>0&&gEst>0?num(re.gramos)/gEst:1;
+  const q={...c,items:c.items.map(it=>({...it,gramos:num(it.gramos)*factor})),horas:num(re.horas)>0?num(re.horas):c.horas};
+  const costoReal=calcular(q,c.params).costo;
+  const r=c.resultado;
+  const sinIvaFinal=c.params.iva?r.unitRed/1.19:r.unitRed;
+  const com=Math.min(num(c.params.comision)/100,0.99);
+  const gananciaUnit=sinIvaFinal*(1-com)-costoReal;
+  return {costoReal,gananciaUnit,gananciaTotal:gananciaUnit*r.cant,margen:sinIvaFinal>0?gananciaUnit/sinIvaFinal:0,
+    difCosto:costoReal-r.costo};
+}
+
+/* ================= Datos ================= */
+const ESTADOS=["Cotizada","Aceptada","En impresión","Impresa","Entregada","Rechazada","Cancelada"];
+const KEY="calc3d.v1";
+const DEFAULT={version:1,seq:0,
+  settings:{consumoKw:0.35,tarifaKwh:150,tarifaMaquina:100,valorHora:0,falla:0,comision:0,
+    modoGanancia:"recargo",ganancia:50,redondeo:0,iva:false,prefijo:"F3D",impresoras:"Impresora 1"},
+  filamentos:[{id:"f1",nombre:"PLA",tipo:"PLA",color:"Blanco",marca:"",precioKg:15000}],
+  cotizaciones:[]};
+let memoria=null, almacenOK=true;
+function cargar(){
+  try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);return normalizar(d);}}
+  catch(e){almacenOK=false;}
+  return structuredClone(DEFAULT);
+}
+function normalizar(d){
+  const out=structuredClone(DEFAULT);
+  out.seq=num(d.seq);
+  out.settings={...out.settings,...(d.settings||{})};
+  if(Array.isArray(d.filamentos)) out.filamentos=d.filamentos;
+  if(Array.isArray(d.cotizaciones)) out.cotizaciones=d.cotizaciones;
+  return out;
+}
+let db=cargar();
+function guardar(){
+  try{localStorage.setItem(KEY,JSON.stringify(db));}
+  catch(e){almacenOK=false;memoria=db;}
+  document.getElementById("storageBanner").style.display=almacenOK?"none":"block";
+}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const S=()=>db.settings;
+
+/* ================= Utilidades UI ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clp=n=>"$"+Math.round(num(n)).toLocaleString("es-CL");
+const pct=n=>(Math.round(num(n)*1000)/10).toLocaleString("es-CL")+" %";
+const fecha=t=>new Date(t).toLocaleString("es-CL",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
+const fechaCorta=t=>new Date(t).toLocaleDateString("es-CL",{day:"2-digit",month:"short"});
+const stClass=e=>"st-"+String(e).replace(/\s/g,"-");
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("on");clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove("on"),2200);}
+function confirmar(texto,si="Aceptar"){
+  return new Promise(res=>{
+    $("#dlgTexto").textContent=texto;$("#dlgSi").textContent=si;$("#dialogo").classList.add("on");
+    const fin=v=>{$("#dialogo").classList.remove("on");$("#dlgSi").onclick=$("#dlgNo").onclick=null;res(v);};
+    $("#dlgSi").onclick=()=>fin(true);$("#dlgNo").onclick=()=>fin(false);
+  });
+}
+function impresoras(){return String(S().impresoras||"").split(",").map(s=>s.trim()).filter(Boolean);}
+function descargar(nombre,contenido,tipo){
+  let enMarco=false;try{enMarco=window.self!==window.top;}catch(e){enMarco=true;}
+  if(enMarco){ // vista previa embebida: las descargas están bloqueadas, se ofrece copiar
+    $("#detallePanel").innerHTML=`<div class="bar"><h3>${esc(nombre)}</h3><button class="ghost" id="cpCerrar">Cerrar</button></div>
+      <div class="card"><p class="hint" style="margin-top:0">En esta vista previa no se pueden descargar archivos (en la app instalada sí). Copia el contenido y pégalo en un archivo de texto.</p>
+      <textarea readonly style="min-height:240px;font:12px/1.4 ui-monospace,monospace">${esc(contenido.replace(/^﻿/,""))}</textarea>
+      <div class="actions"><button class="primary" id="cpCopiar">Copiar</button></div></div>`;
+    $("#detalle").classList.add("on");
+    $("#cpCerrar").onclick=()=>$("#detalle").classList.remove("on");
+    $("#cpCopiar").onclick=()=>navigator.clipboard.writeText(contenido.replace(/^﻿/,"")).then(()=>toast("Copiado"),()=>toast("Selecciona el texto y cópialo"));
+    return;
+  }
+  try{
+    const blob=new Blob([contenido],{type:tipo});const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");a.href=url;a.download=nombre;document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},1000);
+  }catch(e){toast("No se pudo descargar en este navegador");}
+}
+
+/* ================= Tabs ================= */
+document.getElementById("tabs").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-tab]");if(!b)return;
+  document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x.id==="tab-"+b.dataset.tab));
+  if(b.dataset.tab==="historial") renderHistorial();
+  if(b.dataset.tab==="ajustes") renderAjustes();
+  window.scrollTo(0,0);
+});
+
+/* ================= Cotizar ================= */
+let borrador=null;
+function nuevoBorrador(){
+  const f=db.filamentos[0];
+  return {cliente:"",contacto:"",producto:"",cantidad:1,impresora:impresoras()[0]||"",
+    items:[{filId:f?f.id:"",gramos:f?10:0,lote:""}],
+    horas:0.5,minutosTrabajo:0,insumos:0,envio:0,ganancia:null,origen:null};
+}
+function itemsConPrecio(items){
+  return items.map(it=>{
+    const f=db.filamentos.find(x=>x.id===it.filId)||{};
+    return {filId:it.filId,nombre:f.nombre||it.nombre||"(sin filamento)",tipo:f.tipo||it.tipo||"",color:f.color||it.color||"",
+      marca:f.marca||it.marca||"",precioKg:f.id?num(f.precioKg):num(it.precioKg),gramos:num(it.gramos),lote:it.lote||""};
+  });
+}
+function leerForm(){
+  const h=num($("#q-horas").value)+num($("#q-min").value)/60;
+  borrador.cliente=$("#q-cliente").value.trim();
+  borrador.contacto=$("#q-contacto").value.trim();
+  borrador.producto=$("#q-producto").value.trim();
+  borrador.cantidad=Math.max(1,Math.round(num($("#q-cantidad").value))||1);
+  borrador.impresora=$("#q-impresora").value;
+  borrador.horas=h;
+  borrador.minutosTrabajo=num($("#q-trabajo").value);
+  borrador.insumos=num($("#q-insumos").value);
+  borrador.envio=num($("#q-envio").value);
+  const g=$("#q-ganancia").value.trim();
+  borrador.ganancia=g===""?null:num(g);
+  document.querySelectorAll("#q-items .fil-row").forEach((row,i)=>{
+    const it=borrador.items[i];if(!it)return;
+    it.filId=row.querySelector("select").value;
+    it.gramos=num(row.querySelector(".g").value);
+    it.lote=row.querySelector(".l").value.trim();
+  });
+}
+function pintarForm(){
+  const b=borrador;
+  $("#q-cliente").value=b.cliente;$("#q-contacto").value=b.contacto;$("#q-producto").value=b.producto;
+  $("#q-cantidad").value=b.cantidad;
+  const imps=impresoras();
+  $("#q-impresora").innerHTML=(imps.length?imps:["—"]).map(i=>`<option ${i===b.impresora?"selected":""}>${esc(i)}</option>`).join("");
+  const hh=Math.floor(num(b.horas)+1e-9);const mm=Math.round((num(b.horas)-hh)*60);
+  $("#q-horas").value=hh;$("#q-min").value=mm;
+  $("#q-trabajo").value=b.minutosTrabajo;$("#q-insumos").value=b.insumos;$("#q-envio").value=b.envio;
+  $("#q-ganancia").value=b.ganancia==null?S().ganancia:b.ganancia;
+  pintarItems();
+  const margen=S().modoGanancia==="margen";
+  $("#lbl-ganancia").textContent=margen?"Margen sobre venta":"Recargo sobre costo";
+  recalcular();
+}
+function pintarItems(){
+  const opts=sel=>db.filamentos.map(f=>`<option value="${esc(f.id)}" ${f.id===sel?"selected":""}>${esc(f.nombre)}${f.color?" · "+esc(f.color):""} (${clp(f.precioKg)}/kg)</option>`).join("");
+  $("#q-items").innerHTML=borrador.items.map((it,i)=>`
+    <div class="fil-row">
+      <div><label>Filamento ${i+1}</label><select>${opts(it.filId)}${db.filamentos.some(f=>f.id===it.filId)?"":`<option value="${esc(it.filId)}" selected>${esc(it.nombre||"(eliminado)")}</option>`}</select></div>
+      <div class="unit"><label>Peso</label><input class="g" inputmode="decimal" value="${esc(it.gramos)}"><span>g</span></div>
+      <button class="icon ghost danger" data-del="${i}" aria-label="Quitar filamento" ${borrador.items.length<2?"disabled":""}>✕</button>
+      <div class="lote"><input class="l" placeholder="Lote / carrete (opcional, para trazabilidad)" value="${esc(it.lote)}"></div>
+    </div>`).join("");
+}
+function filaTabla(nombre,valor,clase=""){return `<tr class="${clase}"><td>${nombre}</td><td>${valor}</td></tr>`;}
+function tablaResultado(r,p){
+  let h="";
+  h+=filaTabla("Material",clp(r.material));
+  h+=filaTabla("Electricidad",clp(r.electricidad));
+  h+=filaTabla("Uso de máquina",clp(r.maquina));
+  if(r.trabajo) h+=filaTabla("Trabajo",clp(r.trabajo));
+  if(r.insumos) h+=filaTabla("Insumos y embalaje",clp(r.insumos));
+  if(r.fallas) h+=filaTabla(`Reserva por fallas (${num(p.falla)} %)`,clp(r.fallas));
+  h+=filaTabla("Costo por unidad",clp(r.costo),"sum");
+  h+=filaTabla("Ganancia",clp(r.ganancia));
+  if(r.comisionMonto) h+=filaTabla(`Comisión de pago (${num(p.comision)} %)`,clp(r.comisionMonto));
+  if(r.ivaMonto) h+=filaTabla("IVA 19 %",clp(r.ivaMonto));
+  if(Math.abs(r.ajusteRedondeo)>0.5) h+=filaTabla("Redondeo",clp(r.ajusteRedondeo));
+  h+=filaTabla("Precio por unidad",clp(r.unitRed),"sum");
+  if(r.cant>1) h+=filaTabla(`× ${r.cant} unidades`,clp(r.unitRed*r.cant));
+  if(r.envio) h+=filaTabla("Envío",clp(r.envio));
+  h+=filaTabla("Ganancia real del pedido",`${clp(r.gananciaTotal)} · margen ${pct(r.margen)}`,"sub");
+  return h;
+}
+let ultimo=null;
+function recalcular(){
+  leerForm();
+  const q={...borrador,items:itemsConPrecio(borrador.items)};
+  ultimo=calcular(q,S());
+  $("#r-unit").textContent=clp(ultimo.unitRed);
+  $("#r-total").textContent=clp(ultimo.total);
+  $("#r-table").innerHTML=tablaResultado(ultimo,S());
+  const g=num(borrador.ganancia==null?S().ganancia:borrador.ganancia);
+  $("#hint-ganancia").textContent=S().modoGanancia==="margen"
+    ?`De cada venta, el ${g} % del precio es ganancia.`
+    :`Se suma un ${g} % al costo. Tu margen real sobre el precio es ${pct(ultimo.margen)}.`;
+}
+document.getElementById("tab-cotizar").addEventListener("input",e=>{if(e.target.closest(".card"))recalcular();});
+document.getElementById("tab-cotizar").addEventListener("change",e=>{if(e.target.tagName==="SELECT")recalcular();});
+$("#q-items").addEventListener("click",e=>{
+  const b=e.target.closest("[data-del]");if(!b)return;
+  leerForm();borrador.items.splice(+b.dataset.del,1);pintarItems();recalcular();
+});
+$("#addItem").onclick=()=>{
+  leerForm();const f=db.filamentos[0];
+  borrador.items.push({filId:f?f.id:"",gramos:0,lote:""});pintarItems();recalcular();
+  const ins=document.querySelectorAll("#q-items .g");ins[ins.length-1]?.focus();
+};
+$("#btnLimpiar").onclick=()=>{borrador=nuevoBorrador();pintarForm();};
+
+function textoCompartir(c){
+  const r=c.resultado;
+  let t=`Cotización ${c.id?c.id+" ":""}— Full3DPuq\n`;
+  if(c.producto) t+=`Producto: ${c.producto}\n`;
+  t+=`Cantidad: ${r.cant}\nPrecio unitario: ${clp(r.unitRed)}${c.params.iva?" (IVA incl.)":""}\n`;
+  if(r.envio) t+=`Envío: ${clp(r.envio)}\n`;
+  t+=`Total: ${clp(r.total)}\n`;
+  return t;
+}
+async function compartir(c){
+  const texto=textoCompartir(c);
+  try{ if(navigator.share){await navigator.share({text:texto});return;} }catch(e){if(e&&e.name==="AbortError")return;}
+  try{await navigator.clipboard.writeText(texto);toast("Cotización copiada: pégala en WhatsApp o Instagram");}
+  catch(e){window.open("https://wa.me/?text="+encodeURIComponent(texto),"_blank","noopener");}
+}
+function snapshot(){
+  leerForm();
+  const items=itemsConPrecio(borrador.items);
+  const params=structuredClone(S());
+  if(borrador.ganancia!=null) params.ganancia=borrador.ganancia;
+  const base={cliente:borrador.cliente,contacto:borrador.contacto,producto:borrador.producto,cantidad:borrador.cantidad,
+    impresora:borrador.impresora,items,horas:borrador.horas,minutosTrabajo:borrador.minutosTrabajo,insumos:borrador.insumos,envio:borrador.envio,params};
+  base.resultado=calcular(base,params);
+  return base;
+}
+$("#btnCompartirNueva").onclick=()=>compartir(snapshot());
+$("#btnGuardar").onclick=()=>{
+  const s=snapshot();
+  if(!s.producto&&!s.cliente){toast("Agrega al menos el cliente o el producto");$("#q-producto").focus();return;}
+  db.seq+=1;
+  const id=`${(S().prefijo||"F3D").trim()}-${String(db.seq).padStart(4,"0")}`;
+  const ahora=Date.now();
+  const c={...s,uid:uid(),id,creada:ahora,actualizada:ahora,estado:"Cotizada",real:{gramos:"",horas:"",notas:""},
+    eventos:[{t:ahora,tipo:"estado",texto:"Cotización creada"+(borrador.origen?` (basada en ${borrador.origen})`:"")}]};
+  if(borrador.origen){
+    const o=db.cotizaciones.find(x=>x.id===borrador.origen);
+    if(o){o.eventos.push({t:ahora,tipo:"nota",texto:`Re-cotizada como ${id}`});o.actualizada=ahora;}
+  }
+  db.cotizaciones.unshift(c);guardar();
+  toast(`Guardada como ${id}`);
+  borrador=nuevoBorrador();pintarForm();
+};
+
+/* ================= Historial ================= */
+$("#h-estado").innerHTML+=ESTADOS.map(e=>`<option>${e}</option>`).join("");
+$("#h-buscar").addEventListener("input",renderHistorial);
+$("#h-estado").addEventListener("change",renderHistorial);
+function renderHistorial(){
+  const cs=db.cotizaciones;
+  const aceptadas=cs.filter(c=>!["Cotizada","Rechazada","Cancelada"].includes(c.estado));
+  const decididas=cs.filter(c=>c.estado!=="Cotizada");
+  const entregadas=cs.filter(c=>c.estado==="Entregada");
+  const vendido=entregadas.reduce((s,c)=>s+num(c.resultado.total),0);
+  const ganancia=entregadas.reduce((s,c)=>{const r=calcularReal(c);return s+(r?r.gananciaTotal:num(c.resultado.gananciaTotal));},0);
+  $("#stats").innerHTML=`
+    <div class="stat"><b>${cs.length}</b><span>Cotizaciones</span></div>
+    <div class="stat"><b>${decididas.length?pct(aceptadas.length/decididas.length):"—"}</b><span>Aceptadas (de las respondidas)</span></div>
+    <div class="stat"><b>${clp(vendido)}</b><span>Vendido (entregadas)</span></div>
+    <div class="stat"><b>${clp(ganancia)}</b><span>Ganancia (entregadas)</span></div>`;
+  const qb=$("#h-buscar").value.trim().toLowerCase(), fe=$("#h-estado").value;
+  const lista=cs.filter(c=>(!fe||c.estado===fe)&&(!qb||[c.id,c.cliente,c.producto,c.contacto].join(" ").toLowerCase().includes(qb)));
+  $("#h-lista").innerHTML=lista.length?lista.map(c=>`
+    <button class="q card" data-uid="${esc(c.uid)}">
+      <div class="top"><span class="id">${esc(c.id)}</span><span class="chip ${stClass(c.estado)}">${esc(c.estado)}</span></div>
+      <div class="sub"><span>${esc(c.producto||"Sin producto")}${c.cliente?" · "+esc(c.cliente):""}</span><b>${clp(c.resultado.total)}</b></div>
+      <div class="sub"><span>${fechaCorta(c.creada)} · ${c.resultado.cant} u.</span><span>act. ${fechaCorta(c.actualizada)}</span></div>
+    </button>`).join("")
+    :`<div class="empty">${cs.length?"No hay cotizaciones con ese filtro.":"Aún no hay cotizaciones guardadas.<br>Crea una en la pestaña Cotizar."}</div>`;
+}
+$("#h-lista").addEventListener("click",e=>{const b=e.target.closest("[data-uid]");if(b)abrirDetalle(b.dataset.uid);});
+
+/* ================= Detalle / trazabilidad ================= */
+let abierto=null;
+function abrirDetalle(u){abierto=u;renderDetalle();$("#detalle").classList.add("on");}
+function cerrarDetalle(){$("#detalle").classList.remove("on");abierto=null;renderHistorial();}
+$("#detalle").addEventListener("click",e=>{if(e.target.id==="detalle")cerrarDetalle();});
+function evento(c,tipo,texto){const t=Date.now();c.eventos.push({t,tipo,texto});c.actualizada=t;}
+function renderDetalle(){
+  const c=db.cotizaciones.find(x=>x.uid===abierto);if(!c){cerrarDetalle();return;}
+  const r=c.resultado, re=calcularReal(c);
+  const items=c.items.map((it,i)=>`<tr><td>${esc(it.nombre)}${it.color?" · "+esc(it.color):""}<br><small style="color:var(--muted)">${clp(it.precioKg)}/kg</small></td>
+     <td>${num(it.gramos).toLocaleString("es-CL")} g</td><td><input data-lote="${i}" value="${esc(it.lote)}" placeholder="Lote / carrete"></td></tr>`).join("");
+  const hh=Math.floor(num(c.horas)+1e-9), mm=Math.round((num(c.horas)-hh)*60);
+  $("#detallePanel").innerHTML=`
+    <div class="bar"><h3>${esc(c.id)}</h3><button class="ghost" id="dCerrar">Cerrar</button></div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+        <b>${esc(c.producto||"Sin producto")}</b><span class="chip ${stClass(c.estado)}">${esc(c.estado)}</span></div>
+      <dl class="kv">
+        <dt>Cliente</dt><dd>${esc(c.cliente||"—")}${c.contacto?" · "+esc(c.contacto):""}</dd>
+        <dt>Creada</dt><dd>${fecha(c.creada)}</dd>
+        <dt>Cantidad</dt><dd>${r.cant} u. · ${hh} h ${mm} min c/u</dd>
+        <dt>Precio</dt><dd><b>${clp(r.unitRed)}</b> c/u · total <b>${clp(r.total)}</b></dd>
+      </dl>
+    </div>
+    <div class="card"><h2>Estado</h2>
+      <div class="steps">${ESTADOS.map(e=>`<button data-estado="${e}" class="${e===c.estado?"on":""}">${e}</button>`).join("")}</div>
+    </div>
+    <div class="card"><h2>Producción</h2>
+      <div class="grid">
+        <div><label>Impresora</label><select id="dImp">${[...new Set([...impresoras(),c.impresora].filter(Boolean))].map(i=>`<option ${i===c.impresora?"selected":""}>${esc(i)}</option>`).join("")}</select></div>
+        <div></div>
+        <div class="unit"><label>Gramos reales (por unidad)</label><input id="dGr" inputmode="decimal" value="${esc(c.real.gramos)}"><span>g</span></div>
+        <div class="unit"><label>Horas reales (por unidad)</label><input id="dHr" inputmode="decimal" value="${esc(c.real.horas)}"><span>h</span></div>
+      </div>
+      <table class="bd" style="margin-top:10px">${items}</table>
+      ${re?`<table class="bd" style="margin-top:10px">
+        <tr><td>Costo estimado / real (c/u)</td><td>${clp(r.costo)} → ${clp(re.costoReal)}</td></tr>
+        <tr><td>Diferencia de costo</td><td class="cmp ${re.difCosto>0?"neg":"pos"}">${re.difCosto>0?"+":""}${clp(re.difCosto)}</td></tr>
+        <tr class="sum"><td>Ganancia real del pedido</td><td>${clp(re.gananciaTotal)} · ${pct(re.margen)}</td></tr></table>`
+        :`<div class="hint">Al terminar de imprimir, anota los gramos y horas reales para comparar con lo cotizado.</div>`}
+      <div class="actions"><button id="dGuardarProd">Guardar datos de producción</button></div>
+    </div>
+    <div class="card"><h2>Costos cotizados</h2><table class="bd">${tablaResultado(r,c.params)}</table>
+      <div class="hint">Calculado con los precios y parámetros vigentes el ${fecha(c.creada)}${c.params.modoGanancia==="margen"?" (margen sobre venta)":" (recargo sobre costo)"} — no cambian aunque edites los ajustes después.</div></div>
+    <div class="card"><h2>Bitácora</h2>
+      <ul class="timeline">${[...c.eventos].reverse().map(ev=>`<li><time>${fecha(ev.t)}</time>${esc(ev.texto)}</li>`).join("")}</ul>
+      <div class="row" style="margin-top:6px"><div style="flex:3"><input id="dNota" placeholder="Agregar nota (pago, cambio de color, envío…)"></div><button style="flex:1" id="dAddNota">Agregar</button></div>
+    </div>
+    <div class="actions">
+      <button id="dCompartir">Compartir</button>
+      <button id="dDuplicar">Re-cotizar / duplicar</button>
+      <button class="danger ghost" id="dBorrar">Eliminar</button>
+    </div>`;
+  $("#dCerrar").onclick=cerrarDetalle;
+  $("#detallePanel .steps").onclick=e=>{
+    const b=e.target.closest("[data-estado]");if(!b||b.dataset.estado===c.estado)return;
+    const prev=c.estado;c.estado=b.dataset.estado;evento(c,"estado",`Estado: ${prev} → ${c.estado}`);guardar();renderDetalle();
+  };
+  $("#dGuardarProd").onclick=()=>{
+    const cambios=[];
+    const imp=$("#dImp").value;if(imp!==c.impresora){cambios.push(`impresora ${imp}`);c.impresora=imp;}
+    const gr=$("#dGr").value.trim(), hr=$("#dHr").value.trim();
+    if(gr!==String(c.real.gramos??"")){cambios.push(`gramos reales ${gr||"—"}`);c.real.gramos=gr;}
+    if(hr!==String(c.real.horas??"")){cambios.push(`horas reales ${hr||"—"}`);c.real.horas=hr;}
+    document.querySelectorAll("#detallePanel [data-lote]").forEach(inp=>{
+      const it=c.items[+inp.dataset.lote];const v=inp.value.trim();
+      if(v!==(it.lote||"")){cambios.push(`lote ${it.nombre}: ${v||"—"}`);it.lote=v;}
+    });
+    if(!cambios.length){toast("Sin cambios");return;}
+    evento(c,"produccion","Producción: "+cambios.join(", "));guardar();renderDetalle();toast("Datos de producción guardados");
+  };
+  $("#dAddNota").onclick=()=>{const v=$("#dNota").value.trim();if(!v)return;evento(c,"nota",v);guardar();renderDetalle();};
+  $("#dNota").onkeydown=e=>{if(e.key==="Enter")$("#dAddNota").click();};
+  $("#dCompartir").onclick=()=>compartir(c);
+  $("#dDuplicar").onclick=()=>{
+    borrador={cliente:c.cliente,contacto:c.contacto,producto:c.producto,cantidad:c.cantidad,impresora:c.impresora,
+      items:c.items.map(it=>({filId:it.filId,gramos:it.gramos,lote:"",nombre:it.nombre,precioKg:it.precioKg})),
+      horas:c.horas,minutosTrabajo:c.minutosTrabajo,insumos:c.insumos,envio:c.envio,ganancia:null,origen:c.id};
+    cerrarDetalle();document.querySelector('#tabs [data-tab="cotizar"]').click();pintarForm();
+    toast(`Re-cotizando ${c.id} con precios actuales`);
+  };
+  $("#dBorrar").onclick=async()=>{
+    if(!await confirmar(`¿Eliminar ${c.id}? Se pierde su bitácora. Esta acción no se puede deshacer.`,"Eliminar"))return;
+    db.cotizaciones=db.cotizaciones.filter(x=>x.uid!==c.uid);guardar();cerrarDetalle();toast("Cotización eliminada");
+  };
+}
+
+/* ================= Ajustes ================= */
+function renderAjustes(){
+  document.querySelectorAll("[data-s]").forEach(el=>{
+    const v=S()[el.dataset.s];
+    if(el.type==="checkbox") el.checked=!!v; else el.value=v;
+  });
+  $("#s-filamentos").innerHTML=db.filamentos.map((f,i)=>`
+    <div class="fil-edit" data-i="${i}">
+      <div><label>Nombre</label><input data-f="nombre" value="${esc(f.nombre)}"></div>
+      <div><label>Tipo</label><input data-f="tipo" value="${esc(f.tipo)}" placeholder="PLA, PETG…"></div>
+      <div><label>Color</label><input data-f="color" value="${esc(f.color)}"></div>
+      <div class="unit"><label>Precio</label><input data-f="precioKg" inputmode="numeric" value="${esc(f.precioKg)}"><span>$/kg</span></div>
+      <button class="icon ghost danger del" data-delf="${i}" aria-label="Eliminar filamento" ${db.filamentos.length<2?"disabled":""}>✕</button>
+    </div>`).join("");
+}
+document.getElementById("tab-ajustes").addEventListener("change",e=>{
+  const el=e.target;
+  if(el.dataset.s){
+    const k=el.dataset.s;
+    let v=el.type==="checkbox"?el.checked:el.value;
+    if(["consumoKw","tarifaKwh","tarifaMaquina","valorHora","falla","comision","ganancia","redondeo"].includes(k)) v=num(v);
+    S()[k]=v;guardar();
+    if(k==="ganancia"&&borrador) borrador.ganancia=null;
+  }
+  const fr=el.closest(".fil-edit");
+  if(fr&&el.dataset.f){
+    const f=db.filamentos[+fr.dataset.i];
+    f[el.dataset.f]=el.dataset.f==="precioKg"?num(el.value):el.value.trim();guardar();
+  }
+  borrador&&pintarForm();
+});
+$("#s-filamentos").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-delf]");if(!b)return;
+  const f=db.filamentos[+b.dataset.delf];
+  if(!await confirmar(`¿Eliminar el filamento "${f.nombre}"? Las cotizaciones guardadas conservan su precio.`,"Eliminar"))return;
+  db.filamentos.splice(+b.dataset.delf,1);guardar();renderAjustes();
+  borrador.items.forEach(it=>{if(it.filId===f.id)it.filId=db.filamentos[0].id;});pintarForm();
+});
+$("#addFil").onclick=()=>{
+  db.filamentos.push({id:uid(),nombre:"Nuevo filamento",tipo:"PLA",color:"",marca:"",precioKg:15000});
+  guardar();renderAjustes();pintarForm();
+  const ins=document.querySelectorAll('#s-filamentos [data-f="nombre"]');ins[ins.length-1].select();
+};
+function csvCampo(v){if(typeof v==="number"&&!Number.isInteger(v))v=String(v).replace(".",",");v=String(v??"");return /[;"\n\r]/.test(v)?`"${v.replace(/"/g,'""')}"`:v;}
+$("#btnCSV").onclick=()=>{
+  const cab=["Código","Fecha","Estado","Cliente","Contacto","Producto","Cantidad","Impresora","Filamentos","Lotes","Gramos/u","Horas/u",
+    "Costo/u","Precio/u","Envío","Total","Ganancia est.","Gramos reales/u","Horas reales/u","Costo real/u","Ganancia real","Última actualización"];
+  const filas=db.cotizaciones.map(c=>{
+    const r=c.resultado, re=calcularReal(c);
+    return [c.id,fecha(c.creada),c.estado,c.cliente,c.contacto,c.producto,r.cant,c.impresora,
+      c.items.map(i=>`${i.nombre}${i.color?" "+i.color:""}`).join(" + "),c.items.map(i=>i.lote).filter(Boolean).join(" + "),
+      c.items.reduce((s,i)=>s+num(i.gramos),0),Math.round(num(c.horas)*100)/100,
+      Math.round(r.costo),Math.round(r.unitRed),Math.round(r.envio),Math.round(r.total),Math.round(r.gananciaTotal),
+      c.real.gramos,c.real.horas,re?Math.round(re.costoReal):"",re?Math.round(re.gananciaTotal):"",fecha(c.actualizada)].map(csvCampo).join(";");
+  });
+  descargar(`cotizaciones-3d-${new Date().toISOString().slice(0,10)}.csv`,"﻿"+[cab.join(";"),...filas].join("\r\n"),"text/csv;charset=utf-8");
+};
+$("#btnBackup").onclick=()=>descargar(`respaldo-calculadora-3d-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify(db,null,1),"application/json");
+$("#btnImport").onclick=()=>$("#fileImport").click();
+$("#fileImport").onchange=async e=>{
+  const file=e.target.files[0];e.target.value="";if(!file)return;
+  try{
+    const d=JSON.parse(await file.text());
+    if(!d||!Array.isArray(d.cotizaciones)) throw new Error("formato");
+    const nuevas=d.cotizaciones.filter(c=>!db.cotizaciones.some(x=>x.uid===c.uid));
+    if(!await confirmar(`El respaldo trae ${d.cotizaciones.length} cotizaciones (${nuevas.length} nuevas para este dispositivo). Se agregarán las nuevas y se usarán los ajustes y filamentos del respaldo.`,"Restaurar"))return;
+    const imp=normalizar(d);
+    db.settings=imp.settings;db.filamentos=imp.filamentos;
+    db.cotizaciones=[...db.cotizaciones,...nuevas].sort((a,b)=>b.creada-a.creada);
+    db.seq=Math.max(db.seq,imp.seq);
+    guardar();renderAjustes();borrador=nuevoBorrador();pintarForm();toast(`${nuevas.length} cotizaciones restauradas`);
+  }catch(err){toast("El archivo no es un respaldo válido");}
+};
+$("#btnReset").onclick=async()=>{
+  if(!await confirmar("¿Borrar todas las cotizaciones, filamentos y ajustes de este dispositivo? Descarga un respaldo antes. No se puede deshacer.","Borrar todo"))return;
+  db=structuredClone(DEFAULT);guardar();renderAjustes();borrador=nuevoBorrador();pintarForm();toast("Datos borrados");
+};
+
+/* ================= Inicio ================= */
+borrador=nuevoBorrador();pintarForm();
+guardar();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
+if("serviceWorker" in navigator&&/^https:|^http:\/\/localhost/.test(location.href)){
+  window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{});});
+}
+</script>
+</body>
+</html>
