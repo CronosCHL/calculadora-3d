@@ -44,8 +44,7 @@ Las cotizaciones de cada dispositivo son independientes. Para pasarlas de uno a 
 1. Edita `docs/index.html`.
 2. En `docs/sw.js`, cambia `VERSION` (por ejemplo, a `calc3d-v1.1`) para que los teléfonos tomen la versión nueva.
 3. En `src-tauri/tauri.conf.json` y `src-tauri/Cargo.toml`, sube el número `version`.
-4. Sube los cambios a `main`. La app web se actualiza sola en 1 o 2 minutos.
-5. Para publicar el instalador nuevo, crea una etiqueta con la versión (por ejemplo, `v1.1.0`).
-   GitHub Actions compila el `.exe` y lo publica en Releases.
+4. Sube los cambios a `main`. La app web se actualiza sola en 1 o 2 minutos, y GitHub Actions
+   compila el `.exe` (unos 5 minutos) y lo publica en Releases con el número de versión nuevo.
 
 Tus cotizaciones no se pierden al actualizar.
