@@ -1,6 +1,6 @@
 // Service worker: deja la app disponible sin internet.
 // Al publicar una versión nueva, cambia el número de VERSION para que los teléfonos la actualicen.
-const VERSION = "calc3d-v1.0";
+const VERSION = "calc3d-v1.1";
 const ARCHIVOS = ["./", "./index.html", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png"];
 

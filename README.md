@@ -17,7 +17,13 @@ Funciona sin internet, en el teléfono (como app instalable) y en Windows (con i
   bitácora con fecha y hora de cada cambio, notas libres, impresora usada, lote o carrete de cada filamento,
   y gramos y horas reales para comparar el costo real con el cotizado.
   Los precios quedan congelados en cada cotización. "Re-cotizar" crea una nueva con los precios actuales y deja enlazadas las dos.
-- **Datos:** se guardan en cada dispositivo. Puedes exportarlos a Excel (CSV) y descargar un respaldo .json
+- **Archivo del laminador (v1.1):** carga el `.gcode` o `.gcode.3mf` de Creality Print, OrcaSlicer, Bambu Studio, PrusaSlicer o Cura
+  y la app completa sola los gramos de cada filamento y el tiempo de impresión. En el PC también puedes arrastrar el archivo a la pantalla.
+- **Catálogo de productos (v1.1):** guarda tus productos con foto, gramos y tiempos para cotizarlos en dos toques.
+  El precio del catálogo se recalcula con tus costos actuales.
+- **Imagen de cotización (v1.1):** genera una imagen de 1080×1350 con tu logo, la foto del producto y el precio,
+  lista para enviar por WhatsApp o Instagram. El logo y los textos se configuran en Ajustes.
+- **Datos:** se guardan en cada dispositivo (el respaldo incluye el catálogo y las fotos). Puedes exportarlos a Excel (CSV) y descargar un respaldo .json
   para restaurarlo en otro dispositivo.
 
 ## Instalar

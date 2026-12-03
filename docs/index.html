@@ -111,6 +111,19 @@ nav.tabs svg{width:22px;height:22px}
 .fil-edit .del{align-self:end}
 .toggle{display:flex;align-items:center;gap:8px;min-height:42px}
 .toggle input{width:20px;height:20px;min-height:0}
+.cat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (min-width:640px){.cat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cat{padding:0;overflow:hidden;text-align:left;border-radius:var(--radius);display:flex;flex-direction:column}
+.thumb{aspect-ratio:1/1;width:100%;background:var(--accent-soft);display:grid;place-items:center;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb svg{width:38%;height:38%;color:var(--accent);opacity:.7}
+.cat .info{padding:8px 10px 10px}
+.cat .info b{display:block;font-size:14px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat .info span{font-size:12px;color:var(--muted)}
+.cat .info .pr{color:var(--ink);font-weight:700;font-size:15px}
+.foto-grande{aspect-ratio:4/3;border-radius:12px;margin-bottom:10px}
+.logo-prev{flex:none!important;width:56px;height:56px;border-radius:12px;border:1px solid var(--line);background:var(--bg) center/contain no-repeat;display:grid;place-items:center}
+.img-cot{width:100%;height:auto;border-radius:12px;border:1px solid var(--line);display:block}
 </style>
 </head>
 <body>
@@ -126,6 +139,7 @@ nav.tabs svg{width:22px;height:22px}
   <section class="tab on" id="tab-cotizar">
     <div class="card">
       <h2>Pedido</h2>
+      <div style="margin-bottom:10px"><label for="q-catalogo">Producto del catálogo (opcional)</label><select id="q-catalogo"></select></div>
       <div class="grid">
         <div><label for="q-cliente">Cliente</label><input id="q-cliente" autocomplete="off" placeholder="Nombre"></div>
         <div><label for="q-contacto">Contacto</label><input id="q-contacto" autocomplete="off" placeholder="@instagram o teléfono"></div>
@@ -137,9 +151,12 @@ nav.tabs svg{width:22px;height:22px}
 
     <div class="card">
       <h2>Filamentos</h2>
+      <button id="btnArchivo" style="width:100%;margin-bottom:10px">Cargar archivo del laminador (.gcode / .3mf)</button>
+      <input type="file" id="fileGcode" accept=".gcode,.gco,.g,.3mf" hidden>
+      <div class="hint" id="q-archivo" style="margin:-4px 0 10px;display:none"></div>
       <div id="q-items"></div>
       <button class="ghost" id="addItem" style="width:100%;margin-top:6px">+ Agregar filamento</button>
-      <div class="hint">Gramos por unidad, según el laminador. Los precios se editan en Ajustes → Filamentos.</div>
+      <div class="hint">Gramos por unidad. Al cargar el archivo del laminador se completan solos, junto con el tiempo de impresión. Los precios se editan en Ajustes → Filamentos.</div>
     </div>
 
     <div class="card">
@@ -161,10 +178,24 @@ nav.tabs svg{width:22px;height:22px}
       <table class="bd" id="r-table"></table>
       <div class="actions">
         <button class="primary" id="btnGuardar">Guardar cotización</button>
-        <button id="btnCompartirNueva">Compartir</button>
+        <button id="btnImagenNueva">Imagen para enviar</button>
+      </div>
+      <div class="actions" style="margin-top:8px">
+        <button id="btnACatalogo">Guardar en catálogo</button>
         <button class="ghost" id="btnLimpiar">Limpiar</button>
       </div>
     </div>
+  </section>
+
+  <!-- ============ CATÁLOGO ============ -->
+  <section class="tab" id="tab-catalogo">
+    <div class="card" style="padding:10px">
+      <div class="row">
+        <div style="flex:2"><input id="c-buscar" type="search" placeholder="Buscar producto"></div>
+        <button class="primary" id="c-nuevo" style="flex:1">+ Nuevo</button>
+      </div>
+    </div>
+    <div id="c-lista" class="cat-grid"></div>
   </section>
 
   <!-- ============ HISTORIAL ============ -->
@@ -224,6 +255,30 @@ nav.tabs svg{width:22px;height:22px}
       <div class="hint">Cada cotización guardada recibe un código correlativo (ej. F3D-0001) y una bitácora con fecha y hora de cada cambio.</div>
     </div>
     <div class="card">
+      <h2>Imagen de cotización</h2>
+      <div class="grid">
+        <div><label for="s-negocio">Nombre del negocio</label><input id="s-negocio" data-s="negocio"></div>
+        <div><label for="s-instagram">Instagram / contacto</label><input id="s-instagram" data-s="instagram"></div>
+        <div class="full"><label for="s-pie">Texto al pie</label><textarea id="s-pie" data-s="pie" rows="2"></textarea></div>
+        <div class="full"><label>Logo</label>
+          <div class="row" style="align-items:center">
+            <div id="s-logoPrev" class="logo-prev"></div>
+            <button id="btnLogo">Subir logo</button>
+            <button class="ghost danger" id="btnLogoQuitar">Quitar</button>
+          </div>
+          <input type="file" id="fileLogo" accept="image/*" hidden>
+        </div>
+      </div>
+      <div class="hint">Sin logo se usa el ícono de la app. Funciona mejor una imagen cuadrada (PNG con fondo transparente).</div>
+    </div>
+    <div class="card">
+      <h2>Lectura de archivos del laminador</h2>
+      <div class="grid">
+        <div class="unit"><label for="s-densidad">Densidad del filamento</label><input id="s-densidad" data-s="densidad" inputmode="decimal"><span>g/cm³</span></div>
+      </div>
+      <div class="hint">Solo se usa cuando el archivo indica el largo de filamento y no los gramos (algunos perfiles de Cura). PLA ≈ 1,24 · PETG ≈ 1,27 · ABS ≈ 1,04.</div>
+    </div>
+    <div class="card">
       <h2>Datos y respaldo</h2>
       <div class="actions" style="margin-top:0">
         <button id="btnCSV">Exportar a Excel (CSV)</button>
@@ -234,13 +289,14 @@ nav.tabs svg{width:22px;height:22px}
       <div class="hint">Los datos se guardan solo en este dispositivo. Descarga un respaldo de vez en cuando; con él puedes pasar tu historial del teléfono al PC.</div>
       <div class="actions"><button class="danger ghost" id="btnReset">Borrar todos los datos</button></div>
     </div>
-    <p class="hint" style="text-align:center">Calculadora 3D v1.0</p>
+    <p class="hint" style="text-align:center">Calculadora 3D v1.1</p>
   </section>
 </main>
 
 <nav class="tabs" id="tabs">
   <button data-tab="cotizar" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2M14 19h2"/></svg>Cotizar</button>
   <button data-tab="historial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>Historial</button>
+  <button data-tab="catalogo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>Catálogo</button>
   <button data-tab="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button>
 </nav>
 
@@ -310,8 +366,10 @@ const ESTADOS=["Cotizada","Aceptada","En impresión","Impresa","Entregada","Rech
 const KEY="calc3d.v1";
 const DEFAULT={version:1,seq:0,
   settings:{consumoKw:0.35,tarifaKwh:150,tarifaMaquina:100,valorHora:0,falla:0,comision:0,
-    modoGanancia:"recargo",ganancia:50,redondeo:0,iva:false,prefijo:"F3D",impresoras:"Impresora 1"},
+    modoGanancia:"recargo",ganancia:50,redondeo:0,iva:false,prefijo:"F3D",impresoras:"Impresora 1",
+    negocio:"Full3DPuq",instagram:"@full3dpuq",pie:"Precios en pesos chilenos. Cotización válida por 7 días.",densidad:1.24},
   filamentos:[{id:"f1",nombre:"PLA",tipo:"PLA",color:"Blanco",marca:"",precioKg:15000}],
+  catalogo:[],
   cotizaciones:[]};
 let memoria=null, almacenOK=true;
 function cargar(){
@@ -325,6 +383,7 @@ function normalizar(d){
   out.settings={...out.settings,...(d.settings||{})};
   if(Array.isArray(d.filamentos)) out.filamentos=d.filamentos;
   if(Array.isArray(d.cotizaciones)) out.cotizaciones=d.cotizaciones;
+  if(Array.isArray(d.catalogo)) out.catalogo=d.catalogo;
   return out;
 }
 let db=cargar();
@@ -345,9 +404,9 @@ const fecha=t=>new Date(t).toLocaleString("es-CL",{day:"2-digit",month:"2-digit"
 const fechaCorta=t=>new Date(t).toLocaleDateString("es-CL",{day:"2-digit",month:"short"});
 const stClass=e=>"st-"+String(e).replace(/\s/g,"-");
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("on");clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove("on"),2200);}
-function confirmar(texto,si="Aceptar"){
+function confirmar(texto,si="Aceptar",no="Cancelar"){
   return new Promise(res=>{
-    $("#dlgTexto").textContent=texto;$("#dlgSi").textContent=si;$("#dialogo").classList.add("on");
+    $("#dlgTexto").textContent=texto;$("#dlgSi").textContent=si;$("#dlgNo").textContent=no;$("#dialogo").classList.add("on");
     const fin=v=>{$("#dialogo").classList.remove("on");$("#dlgSi").onclick=$("#dlgNo").onclick=null;res(v);};
     $("#dlgSi").onclick=()=>fin(true);$("#dlgNo").onclick=()=>fin(false);
   });
@@ -379,6 +438,7 @@ document.getElementById("tabs").addEventListener("click",e=>{
   document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x.id==="tab-"+b.dataset.tab));
   if(b.dataset.tab==="historial") renderHistorial();
   if(b.dataset.tab==="ajustes") renderAjustes();
+  if(b.dataset.tab==="catalogo") renderCatalogo();
   window.scrollTo(0,0);
 });
 
@@ -388,7 +448,7 @@ function nuevoBorrador(){
   const f=db.filamentos[0];
   return {cliente:"",contacto:"",producto:"",cantidad:1,impresora:impresoras()[0]||"",
     items:[{filId:f?f.id:"",gramos:f?10:0,lote:""}],
-    horas:0.5,minutosTrabajo:0,insumos:0,envio:0,ganancia:null,origen:null};
+    horas:0.5,minutosTrabajo:0,insumos:0,envio:0,ganancia:null,origen:null,productoId:null};
 }
 function itemsConPrecio(items){
   return items.map(it=>{
@@ -423,8 +483,10 @@ function pintarForm(){
   $("#q-cantidad").value=b.cantidad;
   const imps=impresoras();
   $("#q-impresora").innerHTML=(imps.length?imps:["—"]).map(i=>`<option ${i===b.impresora?"selected":""}>${esc(i)}</option>`).join("");
-  const hh=Math.floor(num(b.horas)+1e-9);const mm=Math.round((num(b.horas)-hh)*60);
+  let hh=Math.floor(num(b.horas)+1e-9), mm=Math.round((num(b.horas)-hh)*60);
+  if(mm>=60){hh+=1;mm-=60;}
   $("#q-horas").value=hh;$("#q-min").value=mm;
+  renderSelCatalogo();
   $("#q-trabajo").value=b.minutosTrabajo;$("#q-insumos").value=b.insumos;$("#q-envio").value=b.envio;
   $("#q-ganancia").value=b.ganancia==null?S().ganancia:b.ganancia;
   pintarItems();
@@ -486,7 +548,7 @@ $("#addItem").onclick=()=>{
   borrador.items.push({filId:f?f.id:"",gramos:0,lote:""});pintarItems();recalcular();
   const ins=document.querySelectorAll("#q-items .g");ins[ins.length-1]?.focus();
 };
-$("#btnLimpiar").onclick=()=>{borrador=nuevoBorrador();pintarForm();};
+$("#btnLimpiar").onclick=()=>{borrador=nuevoBorrador();pintarForm();setArchivoHint(null);};
 
 function textoCompartir(c){
   const r=c.resultado;
@@ -509,11 +571,12 @@ function snapshot(){
   const params=structuredClone(S());
   if(borrador.ganancia!=null) params.ganancia=borrador.ganancia;
   const base={cliente:borrador.cliente,contacto:borrador.contacto,producto:borrador.producto,cantidad:borrador.cantidad,
-    impresora:borrador.impresora,items,horas:borrador.horas,minutosTrabajo:borrador.minutosTrabajo,insumos:borrador.insumos,envio:borrador.envio,params};
+    impresora:borrador.impresora,items,horas:borrador.horas,minutosTrabajo:borrador.minutosTrabajo,insumos:borrador.insumos,envio:borrador.envio,params,
+    productoId:borrador.productoId||null};
   base.resultado=calcular(base,params);
   return base;
 }
-$("#btnCompartirNueva").onclick=()=>compartir(snapshot());
+$("#btnImagenNueva").onclick=()=>mostrarImagen(snapshot());
 $("#btnGuardar").onclick=()=>{
   const s=snapshot();
   if(!s.producto&&!s.cliente){toast("Agrega al menos el cliente o el producto");$("#q-producto").focus();return;}
@@ -528,8 +591,346 @@ $("#btnGuardar").onclick=()=>{
   }
   db.cotizaciones.unshift(c);guardar();
   toast(`Guardada como ${id}`);
-  borrador=nuevoBorrador();pintarForm();
+  borrador=nuevoBorrador();pintarForm();setArchivoHint(null);
 };
+
+/* ================= Fotos (IndexedDB, con respaldo en memoria) ================= */
+const fotosMem=new Map(); let idbP=null;
+function idb(){
+  if(!idbP) idbP=new Promise((res,rej)=>{
+    try{const r=indexedDB.open("calc3d",1);r.onupgradeneeded=()=>r.result.createObjectStore("fotos");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}
+    catch(e){rej(e);}
+  });
+  return idbP;
+}
+function idbReq(modo,fn){return idb().then(d=>new Promise((res,rej)=>{const t=d.transaction("fotos",modo);const q=fn(t.objectStore("fotos"));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);}));}
+async function fotoGet(k){
+  if(fotosMem.has(k)) return fotosMem.get(k);
+  try{const v=await idbReq("readonly",s=>s.get(k));if(v)fotosMem.set(k,v);return v||null;}catch(e){return null;}
+}
+async function fotoSet(k,v){fotosMem.set(k,v);try{await idbReq("readwrite",s=>{s.put(v,k);});}catch(e){}}
+async function fotoDel(k){fotosMem.delete(k);try{await idbReq("readwrite",s=>{s.delete(k);});}catch(e){}}
+async function fotosTodas(){
+  try{return await idb().then(d=>new Promise((res,rej)=>{const out={};const q=d.transaction("fotos").objectStore("fotos").openCursor();
+    q.onsuccess=()=>{const c=q.result;if(c){out[c.key]=c.value;c.continue();}else res(out);};q.onerror=()=>rej(q.error);}));}
+  catch(e){return Object.fromEntries(fotosMem);}
+}
+async function fotosBorrar(){fotosMem.clear();try{await idbReq("readwrite",s=>{s.clear();});}catch(e){}}
+function cargarImagen(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src;});}
+async function reducirImagen(file,max,tipo,calidad){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await cargarImagen(url);
+    const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+    const cv=document.createElement("canvas");cv.width=Math.round(img.naturalWidth*k);cv.height=Math.round(img.naturalHeight*k);
+    cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+    return cv.toDataURL(tipo,calidad);
+  }finally{URL.revokeObjectURL(url);}
+}
+function elegirArchivo(accept){
+  return new Promise(res=>{const i=document.createElement("input");i.type="file";i.accept=accept;i.onchange=()=>res(i.files[0]||null);i.click();});
+}
+const ICONO_CUBO=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>`;
+
+/* ================= Archivo del laminador (G-code / 3MF) ================= */
+function tiempoAHoras(s){
+  s=String(s).trim();let m,h=0,ok=false;
+  if((m=s.match(/^(\d+):(\d{1,2}):(\d{1,2})$/))) return +m[1]+m[2]/60+m[3]/3600;
+  const re=/(\d+(?:\.\d+)?)\s*(d|h|m|s)\b/gi;
+  while((m=re.exec(s))){ok=true;const v=parseFloat(m[1]),u=m[2].toLowerCase();h+=u==="d"?v*24:u==="h"?v:u==="m"?v/60:v/3600;}
+  return ok?h:NaN;
+}
+function lista(s){return String(s).split(/[,;]/).map(x=>parseFloat(x)).filter(x=>isFinite(x));}
+function analizarGcode(txt){
+  const r={gramos:[],metros:[],horas:NaN,laminador:"",densidad:NaN,diametro:1.75};let m;
+  if((m=txt.match(/^;\s*generated by\s+([^\n\r]+)/im))) r.laminador=m[1].trim();
+  else if((m=txt.match(/^;\s*(Creality ?Print|OrcaSlicer|BambuStudio|PrusaSlicer|SuperSlicer)[^\n\r]*/im))) r.laminador=m[0].replace(/^;\s*/,"").trim();
+  else if(/^;FLAVOR:/m.test(txt)) r.laminador="Cura";
+  r.laminador=r.laminador.replace(/\s+on\s+\d{4}-.*$/,"").slice(0,40);
+  if((m=txt.match(/^;\s*filament used \[g\]\s*=\s*([^\n\r]+)/im))) r.gramos=lista(m[1]);
+  if(!r.gramos.some(g=>g>0)&&(m=txt.match(/^;\s*total filament (?:used|weight) \[g\]\s*[:=]\s*([\d.]+)/im))) r.gramos=[parseFloat(m[1])];
+  if(!r.gramos.some(g=>g>0)&&(m=txt.match(/^;\s*Filament used:\s*[\d.]+\s*m\s+([\d.]+)\s*g/im))) r.gramos=[parseFloat(m[1])];
+  if(!r.gramos.some(g=>g>0)){
+    if((m=txt.match(/^;\s*filament used \[mm\]\s*=\s*([^\n\r]+)/im))) r.metros=lista(m[1]).map(v=>v/1000);
+    else if((m=txt.match(/^;\s*Filament used:\s*([^\n\r]+)/im))) r.metros=lista(m[1].replace(/m/g,""));
+  }
+  if((m=txt.match(/^;\s*filament_density\s*[:=]\s*([\d.]+)/im))) r.densidad=parseFloat(m[1]);
+  if((m=txt.match(/^;\s*filament_diameter\s*[:=]\s*([\d.]+)/im))) r.diametro=parseFloat(m[1])||1.75;
+  const pats=[/^;\s*estimated printing time \(normal mode\)\s*=\s*([^\n\r]+)/im,/total estimated time:\s*([^\n\r;]+)/im,
+    /^;\s*estimated printing time\s*=\s*([^\n\r]+)/im,/^;\s*model printing time:\s*([^\n\r;]+)/im];
+  for(const p of pats){if((m=txt.match(p))){const h=tiempoAHoras(m[1]);if(isFinite(h)&&h>0){r.horas=h;break;}}}
+  if(!(r.horas>0)&&(m=txt.match(/^;\s*TIME:\s*([\d.]+)/m))) r.horas=parseFloat(m[1])/3600;
+  if(!(r.horas>0)&&(m=txt.match(/^;\s*(?:Print time|estimated_print_time|print_time_sec)\s*[:=]\s*([\d.]+)\s*$/im))) r.horas=parseFloat(m[1])/3600;
+  return r;
+}
+async function leerTextoGcode(file){
+  const MB=1024*1024;
+  if(file.size<=3*MB) return await file.text();
+  return (await file.slice(0,MB).text())+"\n"+(await file.slice(file.size-2*MB).text());
+}
+async function leerZip(file){
+  const buf=new Uint8Array(await file.arrayBuffer()),dv=new DataView(buf.buffer),td=new TextDecoder();
+  let e=-1;for(let i=buf.length-22;i>=Math.max(0,buf.length-65557);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break;}}
+  if(e<0) throw new Error("zip");
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const ent={};
+  for(let k=0;k<n&&dv.getUint32(p,true)===0x02014b50;k++){
+    const nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true);
+    ent[td.decode(buf.subarray(p+46,p+46+nl))]={met:dv.getUint16(p+10,true),comp:dv.getUint32(p+20,true),off:dv.getUint32(p+42,true)};
+    p+=46+nl+xl+cl;
+  }
+  return {nombres:Object.keys(ent),async leer(nombre){
+    const en=ent[nombre];if(!en)return null;
+    const ini=en.off+30+dv.getUint16(en.off+26,true)+dv.getUint16(en.off+28,true);const data=buf.subarray(ini,ini+en.comp);
+    if(en.met===0) return td.decode(data);
+    if(en.met===8){const s=new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));return td.decode(await new Response(s).arrayBuffer());}
+    throw new Error("compresión no soportada");
+  }};
+}
+async function analizar3mf(file){
+  const z=await leerZip(file);
+  const gc=z.nombres.filter(n=>/\.gcode$/i.test(n)).sort();
+  let r=null;
+  if(gc.length) r=analizarGcode(await z.leer(gc[0]));
+  const si=z.nombres.find(n=>/slice_info\.config$/i.test(n));
+  if(si){
+    const x=await z.leer(si);let m;r=r||{gramos:[],metros:[],horas:NaN,laminador:"",densidad:NaN,diametro:1.75};
+    if(!r.gramos.some(g=>g>0)){const us=[...x.matchAll(/used_g="([\d.]+)"/g)].map(a=>parseFloat(a[1]));if(us.length)r.gramos=us;
+      else if((m=x.match(/key="weight"\s+value="([\d.]+)"/)))r.gramos=[parseFloat(m[1])];}
+    if(!(r.horas>0)&&(m=x.match(/key="prediction"\s+value="([\d.]+)"/))) r.horas=parseFloat(m[1])/3600;
+  }
+  r=r||{gramos:[],metros:[],horas:NaN,laminador:"",densidad:NaN,diametro:1.75};
+  r.placas=gc.length;
+  return r;
+}
+function fmtHoras(h){const t=Math.round(num(h)*60);const hh=Math.floor(t/60),mm=t%60;return hh?`${hh} h ${mm} min`:`${mm} min`;}
+function nombreDesdeArchivo(n){
+  let s=n.replace(/\.(gcode|gco|g)\.3mf$/i,"").replace(/\.(gcode|gco|g|3mf)$/i,"").replace(/[_]+/g," ").replace(/\s+/g," ").trim();
+  return s?s.charAt(0).toUpperCase()+s.slice(1):"";
+}
+function setArchivoHint(t){const h=$("#q-archivo");h.style.display=t?"block":"none";h.textContent=t||"";}
+async function cargarArchivoLaminador(file){
+  let r=null;
+  try{r=/\.3mf$/i.test(file.name)?await analizar3mf(file):analizarGcode(await leerTextoGcode(file));}catch(e){r=null;}
+  if(!r){setArchivoHint(`No pude leer "${file.name}". Exporta el G-code desde el laminador y vuelve a intentarlo.`);return;}
+  let gramos=r.gramos.filter(g=>g>0), origenG="";
+  if(!gramos.length&&r.metros.some(v=>v>0)){
+    const dens=r.densidad>0?r.densidad:(num(S().densidad)||1.24), rad=(r.diametro||1.75)/2;
+    gramos=r.metros.filter(v=>v>0).map(v=>v*Math.PI*rad*rad*dens);origenG=" (calculado desde el largo)";
+  }
+  const hayT=r.horas>0;
+  if(!gramos.length&&!hayT){setArchivoHint(`"${file.name}" no trae gramos ni tiempo de impresión. Si es un proyecto .3mf, lamínalo y exporta el G-code.`);return;}
+  leerForm();
+  if(gramos.length){
+    const base=borrador.items[0]?.filId||db.filamentos[0]?.id||"";
+    borrador.items=gramos.map((g,i)=>({filId:borrador.items[i]?.filId||base,gramos:Math.round(g*100)/100,lote:borrador.items[i]?.lote||""}));
+  }
+  if(hayT) borrador.horas=r.horas;
+  if(!borrador.producto) borrador.producto=nombreDesdeArchivo(file.name);
+  pintarForm();
+  const tot=gramos.reduce((s,g)=>s+g,0);
+  const partes=[];
+  partes.push(gramos.length?`${(Math.round(tot*10)/10).toLocaleString("es-CL")} g${gramos.length>1?` en ${gramos.length} filamentos`:""}${origenG}`:"sin gramos (complétalos a mano)");
+  partes.push(hayT?fmtHoras(r.horas):"sin tiempo (complétalo a mano)");
+  if(r.laminador) partes.push(r.laminador);
+  setArchivoHint(`Leído de ${file.name}: ${partes.join(" · ")}.${r.placas>1?` El archivo tiene ${r.placas} placas; se usó la primera.`:""}${gramos.length>1?" Revisa que cada fila tenga el filamento correcto.":""}`);
+  toast("Datos del laminador cargados");
+}
+$("#btnArchivo").onclick=()=>$("#fileGcode").click();
+$("#fileGcode").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)cargarArchivoLaminador(f);};
+document.getElementById("tab-cotizar").addEventListener("dragover",e=>{e.preventDefault();});
+document.getElementById("tab-cotizar").addEventListener("drop",e=>{
+  const f=e.dataTransfer?.files?.[0];if(!f||!/\.(gcode|gco|g|3mf)$/i.test(f.name))return;e.preventDefault();cargarArchivoLaminador(f);
+});
+
+/* ================= Catálogo ================= */
+function renderSelCatalogo(){
+  const ps=[...db.catalogo].sort((a,b)=>a.nombre.localeCompare(b.nombre,"es"));
+  $("#q-catalogo").innerHTML=`<option value="">${ps.length?"— Elegir producto —":"Aún no hay productos guardados"}</option>`+
+    ps.map(p=>`<option value="${esc(p.id)}" ${p.id===borrador?.productoId?"selected":""}>${esc(p.nombre)}</option>`).join("");
+}
+function datosProducto(p){
+  return {cantidad:1,items:itemsConPrecio(p.items),horas:p.horas,minutosTrabajo:p.minutosTrabajo,insumos:p.insumos,envio:0};
+}
+function cargarProducto(id){
+  const p=db.catalogo.find(x=>x.id===id);if(!p)return;
+  leerForm();
+  Object.assign(borrador,{producto:p.nombre,productoId:p.id,horas:p.horas,minutosTrabajo:p.minutosTrabajo,insumos:p.insumos,
+    items:p.items.map(it=>({filId:it.filId,gramos:it.gramos,lote:"",nombre:it.nombre,precioKg:it.precioKg}))});
+  pintarForm();setArchivoHint(null);
+}
+$("#q-catalogo").addEventListener("change",e=>{if(e.target.value)cargarProducto(e.target.value);else borrador.productoId=null;});
+$("#btnACatalogo").onclick=async()=>{
+  leerForm();
+  if(!borrador.producto){toast("Escribe el nombre del producto");$("#q-producto").focus();return;}
+  const datos={nombre:borrador.producto,horas:borrador.horas,minutosTrabajo:borrador.minutosTrabajo,insumos:borrador.insumos,
+    items:itemsConPrecio(borrador.items).map(it=>({filId:it.filId,nombre:it.nombre,color:it.color,precioKg:it.precioKg,gramos:it.gramos}))};
+  const ex=borrador.productoId&&db.catalogo.find(x=>x.id===borrador.productoId);
+  if(ex&&await confirmar(`"${ex.nombre}" ya está en el catálogo. ¿Lo actualizas con estos gramos y tiempos, o lo guardas como un producto nuevo?`,"Actualizar","Guardar como nuevo")){
+    Object.assign(ex,datos,{actualizado:Date.now()});guardar();renderSelCatalogo();toast("Producto actualizado");return;
+  }
+  const p={id:uid(),...datos,notas:"",creado:Date.now(),actualizado:Date.now()};
+  db.catalogo.unshift(p);guardar();borrador.productoId=p.id;renderSelCatalogo();
+  toast("Guardado en el catálogo");abrirProducto(p.id);
+};
+$("#c-buscar").addEventListener("input",renderCatalogo);
+$("#c-nuevo").onclick=()=>{
+  borrador=nuevoBorrador();document.querySelector('#tabs [data-tab="cotizar"]').click();pintarForm();setArchivoHint(null);
+  toast("Completa el producto (o carga el archivo del laminador) y pulsa «Guardar en catálogo»");
+};
+function renderCatalogo(){
+  const qb=$("#c-buscar").value.trim().toLowerCase();
+  const ps=db.catalogo.filter(p=>!qb||(p.nombre+" "+(p.notas||"")).toLowerCase().includes(qb));
+  if(!ps.length){$("#c-lista").innerHTML=`<div class="empty" style="grid-column:1/-1">${db.catalogo.length?"Ningún producto coincide con la búsqueda.":"Aún no hay productos.<br>En Cotizar, completa un producto y pulsa «Guardar en catálogo»."}</div>`;return;}
+  $("#c-lista").innerHTML=ps.map(p=>{
+    const r=calcular(datosProducto(p),S()),g=p.items.reduce((s,i)=>s+num(i.gramos),0);
+    return `<button class="cat card" data-pid="${esc(p.id)}"><div class="thumb" data-foto="${esc(p.id)}">${ICONO_CUBO}</div>
+      <div class="info"><b>${esc(p.nombre)}</b><span>${(Math.round(g*10)/10).toLocaleString("es-CL")} g · ${fmtHoras(p.horas)}</span><br><span class="pr">${clp(r.unitRed)}</span></div></button>`;
+  }).join("");
+  ps.forEach(async p=>{const f=await fotoGet("p:"+p.id);const el=document.querySelector(`#c-lista [data-foto="${CSS.escape(p.id)}"]`);if(f&&el)el.innerHTML=`<img alt="" src="${f}">`;});
+}
+$("#c-lista").addEventListener("click",e=>{const b=e.target.closest("[data-pid]");if(b)abrirProducto(b.dataset.pid);});
+async function abrirProducto(id){
+  const p=db.catalogo.find(x=>x.id===id);if(!p)return;
+  abierto=null;
+  const foto=await fotoGet("p:"+p.id), r=calcular(datosProducto(p),S());
+  $("#detallePanel").innerHTML=`
+    <div class="bar"><h3>Producto</h3><button class="ghost" id="pCerrar">Cerrar</button></div>
+    <div class="card">
+      <div class="thumb foto-grande">${foto?`<img alt="" src="${foto}">`:ICONO_CUBO}</div>
+      <div class="actions" style="margin-top:0"><button id="pFoto">${foto?"Cambiar foto":"Agregar foto"}</button>${foto?`<button class="ghost danger" id="pFotoQuitar">Quitar foto</button>`:""}</div>
+      <div style="margin-top:10px"><label for="pNombre">Nombre</label><input id="pNombre" value="${esc(p.nombre)}"></div>
+      <div style="margin-top:10px"><label for="pNotas">Notas (medidas, colores disponibles, archivo…)</label><textarea id="pNotas">${esc(p.notas||"")}</textarea></div>
+    </div>
+    <div class="card"><h2>Ficha</h2><table class="bd">
+      ${p.items.map(it=>`<tr><td>${esc(it.nombre)}${it.color?" · "+esc(it.color):""}</td><td>${num(it.gramos).toLocaleString("es-CL")} g</td></tr>`).join("")}
+      <tr><td>Tiempo de impresión</td><td>${fmtHoras(p.horas)}</td></tr>
+      ${num(p.minutosTrabajo)?`<tr><td>Post-proceso</td><td>${num(p.minutosTrabajo)} min</td></tr>`:""}
+      ${num(p.insumos)?`<tr><td>Insumos y embalaje</td><td>${clp(p.insumos)}</td></tr>`:""}
+      <tr class="sum"><td>Precio hoy (por unidad)</td><td>${clp(r.unitRed)}</td></tr></table>
+      <div class="hint">El precio se recalcula con los costos y precios de filamento actuales. Para cambiar gramos o tiempos: «Cotizar este producto», ajústalos y pulsa «Guardar en catálogo» → «Actualizar».</div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="pCotizar">Cotizar este producto</button>
+      <button id="pGuardar">Guardar cambios</button>
+      <button class="ghost danger" id="pBorrar">Eliminar</button>
+    </div>`;
+  $("#detalle").classList.add("on");
+  const cerrar=()=>{$("#detalle").classList.remove("on");if($("#tab-catalogo").classList.contains("on"))renderCatalogo();};
+  $("#pCerrar").onclick=cerrar;
+  $("#pFoto").onclick=async()=>{
+    const f=await elegirArchivo("image/*");if(!f)return;
+    try{await fotoSet("p:"+p.id,await reducirImagen(f,900,"image/jpeg",0.82));p.actualizado=Date.now();guardar();abrirProducto(p.id);}
+    catch(e){toast("No se pudo leer la imagen");}
+  };
+  if(foto) $("#pFotoQuitar").onclick=async()=>{await fotoDel("p:"+p.id);abrirProducto(p.id);};
+  $("#pGuardar").onclick=()=>{
+    const n=$("#pNombre").value.trim();if(!n){toast("El nombre no puede quedar vacío");return;}
+    p.nombre=n;p.notas=$("#pNotas").value.trim();p.actualizado=Date.now();guardar();renderSelCatalogo();toast("Producto guardado");cerrar();
+  };
+  $("#pCotizar").onclick=()=>{cerrar();document.querySelector('#tabs [data-tab="cotizar"]').click();cargarProducto(p.id);};
+  $("#pBorrar").onclick=async()=>{
+    if(!await confirmar(`¿Eliminar "${p.nombre}" del catálogo? Las cotizaciones ya guardadas no cambian.`,"Eliminar"))return;
+    db.catalogo=db.catalogo.filter(x=>x.id!==p.id);await fotoDel("p:"+p.id);
+    if(borrador.productoId===p.id)borrador.productoId=null;
+    guardar();renderSelCatalogo();cerrar();toast("Producto eliminado");
+  };
+}
+
+/* ================= Imagen de cotización ================= */
+const FUENTE="system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+function rr(x,X,Y,W,H,R){x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);x.arcTo(X+W,Y+H,X,Y+H,R);x.arcTo(X,Y+H,X,Y,R);x.arcTo(X,Y,X+W,Y,R);x.closePath();}
+function lineas(x,texto,ancho,max){
+  const pal=String(texto).split(/\s+/).filter(Boolean),out=[];let l="";
+  for(const w of pal){const t=l?l+" "+w:w;if(x.measureText(t).width>ancho&&l){out.push(l);l=w;}else l=t;}
+  if(l)out.push(l);
+  if(out.length>max){out.length=max;let u=out[max-1];while(u&&x.measureText(u+"…").width>ancho)u=u.slice(0,-1);out[max-1]=u.trim()+"…";}
+  return out;
+}
+function cubo(x,cx,cy,r,color,grosor){
+  const p=a=>[cx+r*Math.cos(a),cy+r*Math.sin(a)];
+  const top=[cx,cy-r],tr=p(-Math.PI/6),br=p(Math.PI/6),bot=[cx,cy+r],bl=p(5*Math.PI/6),tl=p(-5*Math.PI/6);
+  x.strokeStyle=color;x.lineWidth=grosor;x.lineJoin="round";x.lineCap="round";
+  x.beginPath();[top,tr,br,bot,bl,tl,top].forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.stroke();
+  x.beginPath();x.moveTo(...tl);x.lineTo(cx,cy);x.lineTo(...tr);x.moveTo(cx,cy);x.lineTo(...bot);x.stroke();
+}
+async function imagenCotizacion(c){
+  const W=1080,H=1350,M=64,cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  const x=cv.getContext("2d"),r=c.resultado,st=S();
+  const NAR="#E8590C",TIN="#1F1B16",GRI="#6B6359";
+  x.fillStyle="#F6F4F1";x.fillRect(0,0,W,H);
+  x.fillStyle=NAR;x.fillRect(0,0,W,200);
+  // logo
+  const logo=await fotoGet("logo");
+  x.fillStyle="#FFFFFF";rr(x,M,46,108,108,24);x.fill();
+  if(logo){try{const im=await cargarImagen(logo);const k=Math.min(88/im.width,88/im.height);x.drawImage(im,M+54-im.width*k/2,100-im.height*k/2,im.width*k,im.height*k);}catch(e){}}
+  else cubo(x,M+54,100,34,NAR,8);
+  x.textBaseline="alphabetic";x.fillStyle="#FFFFFF";
+  x.font=`700 50px ${FUENTE}`;const neg=lineas(x,st.negocio||"",470,1)[0]||"";x.fillText(neg,M+136,98);
+  x.font=`400 30px ${FUENTE}`;x.globalAlpha=.92;x.fillText(lineas(x,st.instagram||"",470,1)[0]||"",M+136,142);x.globalAlpha=1;
+  x.textAlign="right";x.font=`700 34px ${FUENTE}`;x.fillText(c.id?`Cotización ${c.id}`:"Cotización",W-M,92);
+  x.font=`400 28px ${FUENTE}`;x.globalAlpha=.92;x.fillText(new Date(c.creada||Date.now()).toLocaleDateString("es-CL",{day:"numeric",month:"long",year:"numeric"}),W-M,136);x.globalAlpha=1;x.textAlign="left";
+  // medir bloque de texto para repartir el alto disponible
+  const foto=c.productoId?await fotoGet("p:"+c.productoId):null;
+  const tamN=foto?58:66,altN=foto?66:76;
+  x.font=`800 ${tamN}px ${FUENTE}`;const nom=lineas(x,c.producto||"Pieza impresa en 3D",W-2*M,2);
+  x.font=`400 32px ${FUENTE}`;
+  const mats=[...new Set((c.items||[]).map(i=>[i.tipo&&i.tipo!==i.nombre?i.tipo:"",i.nombre,i.color].filter(Boolean).join(" ")))].join(" + ");
+  const det=[mats?`Material: ${mats}`:"",`Cantidad: ${r.cant} ${r.cant===1?"unidad":"unidades"}`].filter(Boolean).map(d=>lineas(x,d,W-2*M,1)[0]);
+  const bh=r.cant>1||r.envio?280:230,by=H-130-bh;
+  const T=70+(nom.length-1)*altN+22+det.length*46;
+  const imgH=Math.max(220,Math.min(foto?560:420,by-40-T-240));
+  // foto o ilustración
+  let y=240;
+  let dibujada=false;
+  if(foto){
+    try{const im=await cargarImagen(foto);const bw=W-2*M;const k=Math.max(bw/im.width,imgH/im.height);
+      x.save();rr(x,M,y,bw,imgH,28);x.clip();x.drawImage(im,M+(bw-im.width*k)/2,y+(imgH-im.height*k)/2,im.width*k,im.height*k);x.restore();dibujada=true;}
+    catch(e){}
+  }
+  if(!dibujada){x.fillStyle="#FDEBDD";rr(x,M,y,W-2*M,imgH,28);x.fill();cubo(x,W/2,y+imgH/2,Math.min(95,imgH*0.3),NAR,14);}
+  y+=imgH+70;
+  // producto
+  x.fillStyle=TIN;x.font=`800 ${tamN}px ${FUENTE}`;
+  for(const l of nom){x.fillText(l,M,y);y+=altN;}
+  y+=22-altN+46;x.font=`400 32px ${FUENTE}`;x.fillStyle=GRI;
+  for(const d of det){x.fillText(d,M,y);y+=46;}
+  // caja de precio
+  x.fillStyle="#FFFFFF";rr(x,M,by,W-2*M,bh,28);x.fill();x.strokeStyle="#E6E0D8";x.lineWidth=2;x.stroke();
+  x.fillStyle=GRI;x.font=`500 30px ${FUENTE}`;x.fillText(r.cant>1?"Precio por unidad":"Precio",M+40,by+66);
+  x.fillStyle=NAR;x.font=`800 104px ${FUENTE}`;x.fillText(clp(r.unitRed),M+36,by+170);
+  if(c.params&&c.params.iva){x.fillStyle=GRI;x.font=`400 26px ${FUENTE}`;x.fillText("IVA incluido",M+40,by+208);}
+  if(r.cant>1||r.envio){
+    x.textAlign="right";const rx=W-M-40;let ry=by+66;x.font=`400 30px ${FUENTE}`;x.fillStyle=GRI;
+    if(r.cant>1){x.fillText(`${r.cant} × ${clp(r.unitRed)}`,rx,ry);ry+=46;}
+    if(r.envio){x.fillText(`Envío ${clp(r.envio)}`,rx,ry);ry+=46;}
+    x.fillStyle=TIN;x.font=`800 54px ${FUENTE}`;x.fillText(`Total ${clp(r.total)}`,rx,by+bh-40);x.textAlign="left";
+  }
+  // pie
+  x.fillStyle=GRI;x.font=`400 26px ${FUENTE}`;let py=H-80;
+  for(const l of lineas(x,st.pie||"",W-2*M,2)){x.fillText(l,M,py);py+=36;}
+  return cv;
+}
+async function mostrarImagen(c){
+  let cv;try{cv=await imagenCotizacion(c);}catch(e){toast("No se pudo crear la imagen");return;}
+  const url=cv.toDataURL("image/png"),nombre=`cotizacion-${String(c.id||c.producto||"3d").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"3d"}.png`;
+  const blob=await new Promise(res=>cv.toBlob(res,"image/png"));
+  const archivo=blob?new File([blob],nombre,{type:"image/png"}):null;
+  let puedeCompartir=false;try{puedeCompartir=!!(archivo&&navigator.canShare&&navigator.canShare({files:[archivo]}));}catch(e){}
+  const volver=abierto;
+  $("#detallePanel").innerHTML=`<div class="bar"><h3>Imagen de cotización</h3><button class="ghost" id="iCerrar">${volver?"Volver":"Cerrar"}</button></div>
+    <img class="img-cot" alt="Cotización" src="${url}">
+    <div class="actions">${puedeCompartir?`<button class="primary" id="iCompartir">Enviar…</button>`:""}<button ${puedeCompartir?"":'class="primary"'} id="iDescargar">Descargar imagen</button></div>
+    <div class="hint">${puedeCompartir?"«Enviar…» abre WhatsApp, Instagram u otra app.":"Descárgala y adjúntala en WhatsApp o Instagram."} También puedes mantener presionada la imagen (o clic derecho) para guardarla o copiarla.</div>`;
+  $("#detalle").classList.add("on");
+  $("#iCerrar").onclick=()=>{if(volver){abierto=volver;renderDetalle();}else $("#detalle").classList.remove("on");};
+  if(puedeCompartir) $("#iCompartir").onclick=async()=>{try{await navigator.share({files:[archivo]});}catch(e){}};
+  $("#iDescargar").onclick=()=>{
+    let enMarco=false;try{enMarco=window.self!==window.top;}catch(e){enMarco=true;}
+    if(enMarco||!blob){toast("En esta vista previa usa clic derecho o mantén presionada la imagen para guardarla");return;}
+    const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=nombre;document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(u);a.remove();},1500);
+  };
+}
 
 /* ================= Historial ================= */
 $("#h-estado").innerHTML+=ESTADOS.map(e=>`<option>${e}</option>`).join("");
@@ -608,7 +1009,8 @@ function renderDetalle(){
       <div class="row" style="margin-top:6px"><div style="flex:3"><input id="dNota" placeholder="Agregar nota (pago, cambio de color, envío…)"></div><button style="flex:1" id="dAddNota">Agregar</button></div>
     </div>
     <div class="actions">
-      <button id="dCompartir">Compartir</button>
+      <button class="primary" id="dImagen">Imagen para enviar</button>
+      <button id="dCompartir">Copiar texto</button>
       <button id="dDuplicar">Re-cotizar / duplicar</button>
       <button class="danger ghost" id="dBorrar">Eliminar</button>
     </div>`;
@@ -633,10 +1035,12 @@ function renderDetalle(){
   $("#dAddNota").onclick=()=>{const v=$("#dNota").value.trim();if(!v)return;evento(c,"nota",v);guardar();renderDetalle();};
   $("#dNota").onkeydown=e=>{if(e.key==="Enter")$("#dAddNota").click();};
   $("#dCompartir").onclick=()=>compartir(c);
+  $("#dImagen").onclick=()=>mostrarImagen(c);
   $("#dDuplicar").onclick=()=>{
     borrador={cliente:c.cliente,contacto:c.contacto,producto:c.producto,cantidad:c.cantidad,impresora:c.impresora,
       items:c.items.map(it=>({filId:it.filId,gramos:it.gramos,lote:"",nombre:it.nombre,precioKg:it.precioKg})),
-      horas:c.horas,minutosTrabajo:c.minutosTrabajo,insumos:c.insumos,envio:c.envio,ganancia:null,origen:c.id};
+      horas:c.horas,minutosTrabajo:c.minutosTrabajo,insumos:c.insumos,envio:c.envio,ganancia:null,origen:c.id,
+      productoId:c.productoId&&db.catalogo.some(p=>p.id===c.productoId)?c.productoId:null};
     cerrarDetalle();document.querySelector('#tabs [data-tab="cotizar"]').click();pintarForm();
     toast(`Re-cotizando ${c.id} con precios actuales`);
   };
@@ -660,13 +1064,19 @@ function renderAjustes(){
       <div class="unit"><label>Precio</label><input data-f="precioKg" inputmode="numeric" value="${esc(f.precioKg)}"><span>$/kg</span></div>
       <button class="icon ghost danger del" data-delf="${i}" aria-label="Eliminar filamento" ${db.filamentos.length<2?"disabled":""}>✕</button>
     </div>`).join("");
+  fotoGet("logo").then(l=>{const el=$("#s-logoPrev");el.style.backgroundImage=l?`url("${l}")`:"";el.innerHTML=l?"":`<span style="width:28px;color:var(--accent)">${ICONO_CUBO}</span>`;$("#btnLogoQuitar").style.display=l?"":"none";});
 }
+$("#btnLogo").onclick=async()=>{
+  const f=await elegirArchivo("image/*");if(!f)return;
+  try{await fotoSet("logo",await reducirImagen(f,512,"image/png"));renderAjustes();toast("Logo guardado");}catch(e){toast("No se pudo leer la imagen");}
+};
+$("#btnLogoQuitar").onclick=async()=>{await fotoDel("logo");renderAjustes();};
 document.getElementById("tab-ajustes").addEventListener("change",e=>{
   const el=e.target;
   if(el.dataset.s){
     const k=el.dataset.s;
     let v=el.type==="checkbox"?el.checked:el.value;
-    if(["consumoKw","tarifaKwh","tarifaMaquina","valorHora","falla","comision","ganancia","redondeo"].includes(k)) v=num(v);
+    if(["consumoKw","tarifaKwh","tarifaMaquina","valorHora","falla","comision","ganancia","redondeo","densidad"].includes(k)) v=num(v);
     S()[k]=v;guardar();
     if(k==="ganancia"&&borrador) borrador.ganancia=null;
   }
@@ -703,7 +1113,7 @@ $("#btnCSV").onclick=()=>{
   });
   descargar(`cotizaciones-3d-${new Date().toISOString().slice(0,10)}.csv`,"﻿"+[cab.join(";"),...filas].join("\r\n"),"text/csv;charset=utf-8");
 };
-$("#btnBackup").onclick=()=>descargar(`respaldo-calculadora-3d-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify(db,null,1),"application/json");
+$("#btnBackup").onclick=async()=>descargar(`respaldo-calculadora-3d-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify({...db,fotos:await fotosTodas()},null,1),"application/json");
 $("#btnImport").onclick=()=>$("#fileImport").click();
 $("#fileImport").onchange=async e=>{
   const file=e.target.files[0];e.target.value="";if(!file)return;
@@ -711,17 +1121,21 @@ $("#fileImport").onchange=async e=>{
     const d=JSON.parse(await file.text());
     if(!d||!Array.isArray(d.cotizaciones)) throw new Error("formato");
     const nuevas=d.cotizaciones.filter(c=>!db.cotizaciones.some(x=>x.uid===c.uid));
-    if(!await confirmar(`El respaldo trae ${d.cotizaciones.length} cotizaciones (${nuevas.length} nuevas para este dispositivo). Se agregarán las nuevas y se usarán los ajustes y filamentos del respaldo.`,"Restaurar"))return;
+    const prods=Array.isArray(d.catalogo)?d.catalogo:[];
+    const prodNuevos=prods.filter(p=>!db.catalogo.some(x=>x.id===p.id));
+    if(!await confirmar(`El respaldo trae ${d.cotizaciones.length} cotizaciones (${nuevas.length} nuevas para este dispositivo) y ${prods.length} productos de catálogo (${prodNuevos.length} nuevos). Se agregarán los nuevos y se usarán los ajustes y filamentos del respaldo.`,"Restaurar"))return;
     const imp=normalizar(d);
     db.settings=imp.settings;db.filamentos=imp.filamentos;
     db.cotizaciones=[...db.cotizaciones,...nuevas].sort((a,b)=>b.creada-a.creada);
+    db.catalogo=[...db.catalogo,...prodNuevos];
     db.seq=Math.max(db.seq,imp.seq);
-    guardar();renderAjustes();borrador=nuevoBorrador();pintarForm();toast(`${nuevas.length} cotizaciones restauradas`);
+    if(d.fotos&&typeof d.fotos==="object") for(const [k,v] of Object.entries(d.fotos)){if(typeof v==="string"&&v.startsWith("data:image/"))await fotoSet(k,v);}
+    guardar();renderAjustes();borrador=nuevoBorrador();pintarForm();toast(`${nuevas.length} cotizaciones y ${prodNuevos.length} productos restaurados`);
   }catch(err){toast("El archivo no es un respaldo válido");}
 };
 $("#btnReset").onclick=async()=>{
-  if(!await confirmar("¿Borrar todas las cotizaciones, filamentos y ajustes de este dispositivo? Descarga un respaldo antes. No se puede deshacer.","Borrar todo"))return;
-  db=structuredClone(DEFAULT);guardar();renderAjustes();borrador=nuevoBorrador();pintarForm();toast("Datos borrados");
+  if(!await confirmar("¿Borrar todas las cotizaciones, productos, fotos, filamentos y ajustes de este dispositivo? Descarga un respaldo antes. No se puede deshacer.","Borrar todo"))return;
+  db=structuredClone(DEFAULT);await fotosBorrar();guardar();renderAjustes();borrador=nuevoBorrador();pintarForm();toast("Datos borrados");
 };
 
 /* ================= Inicio ================= */
