@@ -123,6 +123,23 @@ nav.tabs svg{width:22px;height:22px}
 .cat .info .pr{color:var(--ink);font-weight:700;font-size:15px}
 .foto-grande{aspect-ratio:4/3;border-radius:12px;margin-bottom:10px}
 .logo-prev{flex:none!important;width:56px;height:56px;border-radius:12px;border:1px solid var(--line);background:var(--bg) center/contain no-repeat;display:grid;place-items:center}
+.hint.warn{color:var(--warn);font-weight:600}
+.warn-banner{display:none;margin-bottom:10px}
+.bars{display:grid;gap:6px;margin-bottom:6px}
+.bar-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px}
+.bar-row .t{height:18px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar-row .t i{display:block;height:100%;background:var(--accent);border-radius:6px}
+.bar-row span:last-child{font-variant-numeric:tabular-nums;color:var(--muted);text-align:right;min-width:64px}
+.carrete{display:block;width:100%;text-align:left;padding:10px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;min-height:0}
+.carrete:first-child{border-top:0}
+.carrete .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.carrete .t{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:6px 0 2px}
+.carrete .t i{display:block;height:100%;background:var(--ok)}
+.carrete.bajo .t i{background:var(--warn)}
+.carrete.vacio .t i{background:var(--bad)}
+.carrete small{color:var(--muted)}
+.chip.bajo{background:#FFF3D6;color:var(--warn)}
+.chip.vacio{background:#FBE5E5;color:var(--bad)}
 .img-cot{width:100%;height:auto;border-radius:12px;border:1px solid var(--line);display:block}
 </style>
 </head>
@@ -155,6 +172,7 @@ nav.tabs svg{width:22px;height:22px}
       <input type="file" id="fileGcode" accept=".gcode,.gco,.g,.3mf" hidden>
       <div class="hint" id="q-archivo" style="margin:-4px 0 10px;display:none"></div>
       <div id="q-items"></div>
+      <div class="hint warn" id="q-stock" style="display:none"></div>
       <button class="ghost" id="addItem" style="width:100%;margin-top:6px">+ Agregar filamento</button>
       <div class="hint">Gramos por unidad. Al cargar el archivo del laminador se completan solos, junto con el tiempo de impresión. Los precios se editan en Ajustes → Filamentos.</div>
     </div>
@@ -208,6 +226,28 @@ nav.tabs svg{width:22px;height:22px}
       </div>
     </div>
     <div id="h-lista"></div>
+  </section>
+
+  <!-- ============ TALLER ============ -->
+  <section class="tab" id="tab-taller">
+    <div class="card">
+      <div class="row" style="align-items:center;margin-bottom:10px"><h2 style="margin:0;flex:1">Panel</h2>
+        <select id="t-periodo" style="flex:1" aria-label="Periodo">
+          <option value="mes">Este mes</option><option value="ant">Mes pasado</option><option value="tri">Últimos 3 meses</option>
+          <option value="anio">Este año</option><option value="todo">Todo</option></select></div>
+      <div class="banner warn-banner" id="t-alerta"></div>
+      <div class="stats" id="t-stats"></div>
+      <h2 style="margin-top:4px">Ventas por mes</h2>
+      <div id="t-meses" class="bars"></div>
+      <div class="hint">Se cuentan los pedidos entregados, en el mes en que pasaron a «Entregada».</div>
+    </div>
+    <div class="card"><h2>Productos más vendidos</h2><div id="t-top"></div></div>
+    <div class="card"><h2>Precisión del laminador</h2><div id="t-precision"></div></div>
+    <div class="card">
+      <div class="row" style="align-items:center;margin-bottom:8px"><h2 style="margin:0;flex:2">Carretes</h2><button class="primary" id="t-addCarrete" style="flex:1">+ Carrete</button></div>
+      <div id="t-carretes"></div>
+      <div class="hint">Cuando un pedido pasa a «Impresa» o «Entregada», se descuentan del carrete asignado los gramos reales (o los estimados, si no los anotaste). Si lo devuelves a un estado anterior, el filamento vuelve al stock.</div>
+    </div>
   </section>
 
   <!-- ============ AJUSTES ============ -->
@@ -272,6 +312,12 @@ nav.tabs svg{width:22px;height:22px}
       <div class="hint">Sin logo se usa el ícono de la app. Funciona mejor una imagen cuadrada (PNG con fondo transparente).</div>
     </div>
     <div class="card">
+      <h2>Inventario</h2>
+      <div class="grid">
+        <div class="unit"><label for="s-stockMinimo">Avisar cuando a un carrete le queden menos de</label><input id="s-stockMinimo" data-s="stockMinimo" inputmode="numeric"><span>g</span></div>
+      </div>
+    </div>
+    <div class="card">
       <h2>Lectura de archivos del laminador</h2>
       <div class="grid">
         <div class="unit"><label for="s-densidad">Densidad del filamento</label><input id="s-densidad" data-s="densidad" inputmode="decimal"><span>g/cm³</span></div>
@@ -289,7 +335,7 @@ nav.tabs svg{width:22px;height:22px}
       <div class="hint">Los datos se guardan solo en este dispositivo. Descarga un respaldo de vez en cuando; con él puedes pasar tu historial del teléfono al PC.</div>
       <div class="actions"><button class="danger ghost" id="btnReset">Borrar todos los datos</button></div>
     </div>
-    <p class="hint" style="text-align:center">Calculadora 3D v1.1</p>
+    <p class="hint" style="text-align:center">Calculadora 3D v1.2</p>
   </section>
 </main>
 
@@ -297,6 +343,7 @@ nav.tabs svg{width:22px;height:22px}
   <button data-tab="cotizar" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2M14 19h2"/></svg>Cotizar</button>
   <button data-tab="historial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>Historial</button>
   <button data-tab="catalogo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>Catálogo</button>
+  <button data-tab="taller"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/></svg>Taller</button>
   <button data-tab="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button>
 </nav>
 
@@ -367,11 +414,12 @@ const KEY="calc3d.v1";
 const DEFAULT={version:1,seq:0,
   settings:{consumoKw:0.35,tarifaKwh:150,tarifaMaquina:100,valorHora:0,falla:0,comision:0,
     modoGanancia:"recargo",ganancia:50,redondeo:0,iva:false,prefijo:"F3D",impresoras:"Impresora 1",
-    negocio:"Full3DPuq",instagram:"@full3dpuq",pie:"Precios en pesos chilenos. Cotización válida por 7 días.",densidad:1.24},
+    negocio:"Full3DPuq",instagram:"@full3dpuq",pie:"Precios en pesos chilenos. Cotización válida por 7 días.",densidad:1.24,stockMinimo:150},
   filamentos:[{id:"f1",nombre:"PLA",tipo:"PLA",color:"Blanco",marca:"",precioKg:15000}],
   catalogo:[],
+  carretes:[],
   cotizaciones:[]};
-let memoria=null, almacenOK=true;
+let memoria=null, almacenOK=true, _cons=null;
 function cargar(){
   try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);return normalizar(d);}}
   catch(e){almacenOK=false;}
@@ -384,10 +432,12 @@ function normalizar(d){
   if(Array.isArray(d.filamentos)) out.filamentos=d.filamentos;
   if(Array.isArray(d.cotizaciones)) out.cotizaciones=d.cotizaciones;
   if(Array.isArray(d.catalogo)) out.catalogo=d.catalogo;
+  if(Array.isArray(d.carretes)) out.carretes=d.carretes;
   return out;
 }
 let db=cargar();
 function guardar(){
+  _cons=null;
   try{localStorage.setItem(KEY,JSON.stringify(db));}
   catch(e){almacenOK=false;memoria=db;}
   document.getElementById("storageBanner").style.display=almacenOK?"none":"block";
@@ -439,6 +489,7 @@ document.getElementById("tabs").addEventListener("click",e=>{
   if(b.dataset.tab==="historial") renderHistorial();
   if(b.dataset.tab==="ajustes") renderAjustes();
   if(b.dataset.tab==="catalogo") renderCatalogo();
+  if(b.dataset.tab==="taller") renderTaller();
   window.scrollTo(0,0);
 });
 
@@ -453,8 +504,10 @@ function nuevoBorrador(){
 function itemsConPrecio(items){
   return items.map(it=>{
     const f=db.filamentos.find(x=>x.id===it.filId)||{};
+    const k=it.carreteId&&db.carretes.find(x=>x.id===it.carreteId);
     return {filId:it.filId,nombre:f.nombre||it.nombre||"(sin filamento)",tipo:f.tipo||it.tipo||"",color:f.color||it.color||"",
-      marca:f.marca||it.marca||"",precioKg:f.id?num(f.precioKg):num(it.precioKg),gramos:num(it.gramos),lote:it.lote||""};
+      marca:f.marca||it.marca||"",precioKg:f.id?num(f.precioKg):num(it.precioKg),gramos:num(it.gramos),
+      carreteId:k?k.id:"",lote:k?(k.lote||"s/n"):(it.lote||"")};
   });
 }
 function leerForm(){
@@ -474,7 +527,7 @@ function leerForm(){
     const it=borrador.items[i];if(!it)return;
     it.filId=row.querySelector("select").value;
     it.gramos=num(row.querySelector(".g").value);
-    it.lote=row.querySelector(".l").value.trim();
+    it.carreteId=row.querySelector(".l").value;
   });
 }
 function pintarForm(){
@@ -496,12 +549,13 @@ function pintarForm(){
 }
 function pintarItems(){
   const opts=sel=>db.filamentos.map(f=>`<option value="${esc(f.id)}" ${f.id===sel?"selected":""}>${esc(f.nombre)}${f.color?" · "+esc(f.color):""} (${clp(f.precioKg)}/kg)</option>`).join("");
+  borrador.items.forEach(it=>{if(!it.carreteId){const cs=carretesDe(it.filId);if(cs.length===1)it.carreteId=cs[0].id;}});
   $("#q-items").innerHTML=borrador.items.map((it,i)=>`
     <div class="fil-row">
       <div><label>Filamento ${i+1}</label><select>${opts(it.filId)}${db.filamentos.some(f=>f.id===it.filId)?"":`<option value="${esc(it.filId)}" selected>${esc(it.nombre||"(eliminado)")}</option>`}</select></div>
       <div class="unit"><label>Peso</label><input class="g" inputmode="decimal" value="${esc(it.gramos)}"><span>g</span></div>
       <button class="icon ghost danger" data-del="${i}" aria-label="Quitar filamento" ${borrador.items.length<2?"disabled":""}>✕</button>
-      <div class="lote"><input class="l" placeholder="Lote / carrete (opcional, para trazabilidad)" value="${esc(it.lote)}"></div>
+      <div class="lote"><select class="l" aria-label="Carrete">${optsCarrete(it.filId,it.carreteId)}</select></div>
     </div>`).join("");
 }
 function filaTabla(nombre,valor,clase=""){return `<tr class="${clase}"><td>${nombre}</td><td>${valor}</td></tr>`;}
@@ -532,13 +586,20 @@ function recalcular(){
   $("#r-unit").textContent=clp(ultimo.unitRed);
   $("#r-total").textContent=clp(ultimo.total);
   $("#r-table").innerHTML=tablaResultado(ultimo,S());
+  avisoStock();
   const g=num(borrador.ganancia==null?S().ganancia:borrador.ganancia);
   $("#hint-ganancia").textContent=S().modoGanancia==="margen"
     ?`De cada venta, el ${g} % del precio es ganancia.`
     :`Se suma un ${g} % al costo. Tu margen real sobre el precio es ${pct(ultimo.margen)}.`;
 }
 document.getElementById("tab-cotizar").addEventListener("input",e=>{if(e.target.closest(".card"))recalcular();});
-document.getElementById("tab-cotizar").addEventListener("change",e=>{if(e.target.tagName==="SELECT")recalcular();});
+document.getElementById("tab-cotizar").addEventListener("change",e=>{
+  if(e.target.tagName!=="SELECT")return;
+  if(e.target.closest(".fil-row")&&!e.target.classList.contains("l")){
+    leerForm();borrador.items.forEach(it=>{const k=it.carreteId&&db.carretes.find(x=>x.id===it.carreteId);if(!k||k.filId!==it.filId)it.carreteId="";});pintarItems();
+  }
+  recalcular();
+});
 $("#q-items").addEventListener("click",e=>{
   const b=e.target.closest("[data-del]");if(!b)return;
   leerForm();borrador.items.splice(+b.dataset.del,1);pintarItems();recalcular();
@@ -932,6 +993,197 @@ async function mostrarImagen(c){
   };
 }
 
+/* ================= Inventario de carretes ================= */
+const gfmt=n=>(Math.round(num(n)*10)/10).toLocaleString("es-CL");
+function consumoDe(c){
+  const out={};
+  if(!(["Impresa","Entregada"].includes(c.estado)||(c.estado==="Cancelada"&&c.impresaEn))) return out;
+  const gEst=(c.items||[]).reduce((s,i)=>s+num(i.gramos),0);
+  const f=num(c.real&&c.real.gramos)>0&&gEst>0?num(c.real.gramos)/gEst:1;
+  const cant=num(c.resultado&&c.resultado.cant)||1;
+  (c.items||[]).forEach(i=>{if(i.carreteId)out[i.carreteId]=(out[i.carreteId]||0)+num(i.gramos)*f*cant;});
+  return out;
+}
+function consumos(){
+  if(!_cons){_cons={};db.cotizaciones.forEach(c=>{for(const [k,v] of Object.entries(consumoDe(c)))_cons[k]=(_cons[k]||0)+v;});}
+  return _cons;
+}
+function restante(k){return num(k.pesoInicial)-num(k.ajuste)-(consumos()[k.id]||0);}
+function carretesDe(filId){
+  return db.carretes.filter(k=>k.filId===filId&&!k.archivado&&restante(k)>0).sort((a,b)=>String(a.apertura).localeCompare(String(b.apertura)));
+}
+function nombreFil(filId){const f=db.filamentos.find(x=>x.id===filId);return f?f.nombre+(f.color?" "+f.color:""):"Filamento eliminado";}
+function optsCarrete(filId,sel,detalle){
+  const cs=carretesDe(filId);
+  let h=`<option value="">${cs.length?"Carrete: sin asignar":(detalle?"Sin carrete":"Carrete: no hay carretes de este filamento")}</option>`;
+  h+=cs.map(k=>`<option value="${esc(k.id)}" ${k.id===sel?"selected":""}>Carrete ${esc(k.lote||"s/n")} · quedan ${gfmt(restante(k))} g</option>`).join("");
+  if(sel&&!cs.some(k=>k.id===sel)){const k=db.carretes.find(x=>x.id===sel);
+    h+=`<option value="${esc(sel)}" selected>${k?`Carrete ${esc(k.lote||"s/n")} (${k.archivado?"archivado":"agotado"})`:"Carrete eliminado"}</option>`;}
+  return h;
+}
+function logStock(c,antes){
+  _cons=null;
+  const desp=consumoDe(c),ids=new Set([...Object.keys(antes),...Object.keys(desp)]),partes=[];
+  ids.forEach(id=>{const d=(desp[id]||0)-(antes[id]||0);if(Math.abs(d)>=0.05){const k=db.carretes.find(x=>x.id===id);
+    partes.push(`${d>0?"se descuentan":"vuelven"} ${gfmt(Math.abs(d))} g ${d>0?"del":"al"} carrete ${k?k.lote||"s/n":"(eliminado)"}`);}});
+  if(partes.length) evento(c,"stock","Stock: "+partes.join("; "));
+}
+function avisoStock(){
+  const el=$("#q-stock");if(!el)return;
+  const need={};borrador.items.forEach(it=>{need[it.filId]=(need[it.filId]||0)+num(it.gramos)*num(borrador.cantidad||1);});
+  const msgs=[];
+  for(const [fid,g] of Object.entries(need)){
+    const todos=db.carretes.filter(k=>k.filId===fid&&!k.archivado);if(!todos.length||g<=0)continue;
+    const st=todos.reduce((s,k)=>s+Math.max(0,restante(k)),0);
+    if(st<g) msgs.push(`Stock de ${nombreFil(fid)}: ${gfmt(st)} g; faltan ${gfmt(g-st)} g para este pedido.`);
+  }
+  el.style.display=msgs.length?"block":"none";el.textContent=msgs.join(" ");
+}
+function estadoCarrete(k){const r=restante(k);return r<=0?"vacio":r<num(S().stockMinimo)?"bajo":"ok";}
+function filaCarrete(k){
+  const r=restante(k),p=Math.max(0,Math.min(100,num(k.pesoInicial)>0?r/num(k.pesoInicial)*100:0)),st=estadoCarrete(k);
+  return `<button class="carrete ${st}" data-car-id="${esc(k.id)}">
+    <div class="top"><b>${esc(nombreFil(k.filId))}</b>${st!=="ok"?`<span class="chip ${st}">${st==="vacio"?"Agotado":"Bajo"}</span>`:""}</div>
+    <div class="t"><i style="width:${p.toFixed(1)}%"></i></div>
+    <small>Carrete ${esc(k.lote||"s/n")} · quedan ${gfmt(Math.max(0,r))} g de ${gfmt(k.pesoInicial)} g${k.apertura?` · abierto ${esc(k.apertura.split("-").reverse().join("-"))}`:""}</small>
+  </button>`;
+}
+function renderCarretes(){
+  const act=db.carretes.filter(k=>!k.archivado).sort((a,b)=>restante(a)-restante(b));
+  const arc=db.carretes.filter(k=>k.archivado);
+  $("#t-carretes").innerHTML=(act.length?act.map(filaCarrete).join(""):`<div class="empty" style="padding:16px 6px">Aún no registras carretes. Agrega los que tienes abiertos con «+ Carrete».</div>`)+
+    (arc.length?`<details style="margin-top:8px"><summary class="hint">Archivados (${arc.length})</summary>${arc.map(filaCarrete).join("")}</details>`:"");
+}
+$("#t-carretes").addEventListener("click",e=>{const b=e.target.closest("[data-car-id]");if(b)abrirCarrete(b.dataset.carId);});
+$("#t-addCarrete").onclick=()=>abrirCarrete(null);
+function abrirCarrete(id){
+  const nuevo=!id;
+  const k=nuevo?{id:uid(),filId:db.filamentos[0]?.id||"",lote:"",pesoInicial:1000,ajuste:0,apertura:new Date().toISOString().slice(0,10),notas:"",archivado:false,creado:Date.now()}
+    :db.carretes.find(x=>x.id===id);
+  if(!k)return;
+  abierto=null;
+  const usados=nuevo?[]:db.cotizaciones.map(c=>({c,g:consumoDe(c)[k.id]||0})).filter(x=>x.g>0);
+  const consumido=usados.reduce((s,x)=>s+x.g,0);
+  $("#detallePanel").innerHTML=`
+    <div class="bar"><h3>${nuevo?"Nuevo carrete":"Carrete "+esc(k.lote||"s/n")}</h3><button class="ghost" id="kCerrar">Cerrar</button></div>
+    <div class="card"><div class="grid">
+      <div class="full"><label for="kFil">Filamento</label><select id="kFil">${db.filamentos.map(f=>`<option value="${esc(f.id)}" ${f.id===k.filId?"selected":""}>${esc(f.nombre)}${f.color?" · "+esc(f.color):""}</option>`).join("")}</select></div>
+      <div><label for="kLote">Lote o identificación</label><input id="kLote" value="${esc(k.lote)}" placeholder="Ej: A-12 o «Blanco nº2»"></div>
+      <div class="unit"><label for="kPeso">Filamento al abrirlo</label><input id="kPeso" inputmode="numeric" value="${esc(k.pesoInicial)}"><span>g</span></div>
+      <div><label for="kFecha">Fecha de apertura</label><input id="kFecha" type="date" value="${esc(k.apertura||"")}"></div>
+      <div class="full"><label for="kNotas">Notas</label><textarea id="kNotas" rows="2">${esc(k.notas||"")}</textarea></div>
+    </div><div class="hint">Peso del filamento, sin el carrete vacío (normalmente 1.000 g).</div></div>
+    ${nuevo?"":`<div class="card"><h2>Stock</h2><table class="bd">
+      <tr><td>Usado en pedidos</td><td>${gfmt(consumido)} g</td></tr>
+      ${num(k.ajuste)?`<tr><td>Ajuste por pesaje</td><td>${num(k.ajuste)>0?"−":"+"}${gfmt(Math.abs(num(k.ajuste)))} g</td></tr>`:""}
+      <tr class="sum"><td>Quedan</td><td>${gfmt(Math.max(0,restante(k)))} g</td></tr></table>
+      <div class="row" style="margin-top:10px"><div class="unit" style="flex:2"><label for="kMedido">Pesaste el carrete: quedan</label><input id="kMedido" inputmode="decimal" placeholder="g de filamento"><span>g</span></div>
+        <button id="kAjustar" style="flex:1">Corregir</button></div>
+      <div class="hint">Pesa el carrete y réstale el peso del carrete vacío (≈ 150–250 g según la marca). Así corriges purgas, pruebas y piezas fallidas que no pasaron por la app.</div>
+      ${usados.length?`<h2 style="margin-top:14px">Pedidos que lo usaron</h2><table class="bd">${usados.map(x=>`<tr><td>${esc(x.c.id)} · ${esc(x.c.producto||"")}</td><td>${gfmt(x.g)} g</td></tr>`).join("")}</table>`:""}
+    </div>`}
+    <div class="actions">
+      <button class="primary" id="kGuardar">Guardar</button>
+      ${nuevo?"":`<button id="kArchivar">${k.archivado?"Reactivar":"Archivar"}</button><button class="ghost danger" id="kBorrar">Eliminar</button>`}
+    </div>`;
+  $("#detalle").classList.add("on");
+  const cerrar=()=>{$("#detalle").classList.remove("on");if($("#tab-taller").classList.contains("on"))renderTaller();if(borrador)pintarItems(),avisoStock();};
+  $("#kCerrar").onclick=cerrar;
+  $("#kGuardar").onclick=()=>{
+    const peso=num($("#kPeso").value);if(peso<=0){toast("Indica cuántos gramos tenía el carrete");return;}
+    Object.assign(k,{filId:$("#kFil").value,lote:$("#kLote").value.trim(),pesoInicial:peso,apertura:$("#kFecha").value,notas:$("#kNotas").value.trim()});
+    if(nuevo)db.carretes.push(k);
+    guardar();toast(nuevo?"Carrete agregado":"Carrete guardado");cerrar();
+  };
+  if(!nuevo){
+    $("#kAjustar").onclick=()=>{
+      const v=$("#kMedido").value.trim();if(v===""){toast("Escribe cuántos gramos quedan");return;}
+      const med=num(v);k.ajuste=num(k.pesoInicial)-(consumos()[k.id]||0)-med;
+      if(med<=0)k.archivado=true;
+      guardar();toast("Stock corregido");abrirCarrete(k.id);
+    };
+    $("#kArchivar").onclick=()=>{k.archivado=!k.archivado;guardar();cerrar();};
+    $("#kBorrar").onclick=async()=>{
+      if(!await confirmar(`¿Eliminar el carrete ${k.lote||"s/n"}? Los pedidos que lo usaron conservan el nombre del lote.`,"Eliminar"))return;
+      db.carretes=db.carretes.filter(x=>x.id!==k.id);guardar();cerrar();
+    };
+  }
+}
+
+/* ================= Panel de números ================= */
+function rango(p){
+  const n=new Date(),y=n.getFullYear(),m=n.getMonth();
+  if(p==="mes")return[+new Date(y,m,1),+new Date(y,m+1,1)];
+  if(p==="ant")return[+new Date(y,m-1,1),+new Date(y,m,1)];
+  if(p==="tri")return[+new Date(y,m-2,1),+new Date(y,m+1,1)];
+  if(p==="anio")return[+new Date(y,0,1),+new Date(y+1,0,1)];
+  return[0,8.64e15];
+}
+function fechaEntrega(c){
+  if(c.entregadaEn)return c.entregadaEn;
+  const ev=[...(c.eventos||[])].reverse().find(e=>/→ Entregada/.test(e.texto));return ev?ev.t:c.actualizada;
+}
+function gananciaDe(c){const re=calcularReal(c);return re?re.gananciaTotal:num(c.resultado.gananciaTotal);}
+function ventaNeta(c){const r=c.resultado;return (c.params&&c.params.iva?r.unitRed/1.19:r.unitRed)*r.cant;}
+function compacto(n){
+  n=Math.round(num(n));
+  if(Math.abs(n)>=1e6)return "$"+(Math.round(n/1e5)/10).toLocaleString("es-CL")+" M";
+  if(Math.abs(n)>=1e4)return "$"+Math.round(n/1e3).toLocaleString("es-CL")+" mil";
+  return clp(n);
+}
+$("#t-periodo").addEventListener("change",renderTaller);
+function renderTaller(){
+  const [a,b]=rango($("#t-periodo").value||"mes"),cs=db.cotizaciones;
+  const ent=cs.filter(c=>c.estado==="Entregada"&&fechaEntrega(c)>=a&&fechaEntrega(c)<b);
+  const vendido=ent.reduce((s,c)=>s+num(c.resultado.total),0),gan=ent.reduce((s,c)=>s+gananciaDe(c),0),neta=ent.reduce((s,c)=>s+ventaNeta(c),0);
+  const creadas=cs.filter(c=>c.creada>=a&&c.creada<b),resp=creadas.filter(c=>c.estado!=="Cotizada");
+  const acep=resp.filter(c=>!["Rechazada","Cancelada"].includes(c.estado));
+  const curso=cs.filter(c=>["Aceptada","En impresión","Impresa"].includes(c.estado));
+  $("#t-stats").innerHTML=`
+    <div class="stat"><b>${compacto(vendido)}</b><span>Vendido (${ent.length} entregados)</span></div>
+    <div class="stat"><b>${compacto(gan)}</b><span>Ganancia · margen ${neta?pct(gan/neta):"—"}</span></div>
+    <div class="stat"><b>${ent.length?compacto(vendido/ent.length):"—"}</b><span>Ticket promedio</span></div>
+    <div class="stat"><b>${resp.length?pct(acep.length/resp.length):"—"}</b><span>Aceptación (${acep.length} de ${resp.length} respondidas)</span></div>
+    <div class="stat"><b>${creadas.length}</b><span>Cotizaciones hechas</span></div>
+    <div class="stat"><b>${compacto(curso.reduce((s,c)=>s+num(c.resultado.total),0))}</b><span>Por entregar (${curso.length} pedidos)</span></div>`;
+  // alerta de stock
+  const bajos=db.carretes.filter(k=>!k.archivado&&estadoCarrete(k)!=="ok");
+  const al=$("#t-alerta");al.style.display=bajos.length?"block":"none";
+  al.textContent=bajos.length?`Stock bajo: ${bajos.map(k=>`${nombreFil(k.filId)} (carrete ${k.lote||"s/n"}, ${gfmt(Math.max(0,restante(k)))} g)`).join(" · ")}`:"";
+  // ventas por mes (últimos 6)
+  const n=new Date(),meses=[];
+  for(let i=5;i>=0;i--){const d=new Date(n.getFullYear(),n.getMonth()-i,1),f=new Date(n.getFullYear(),n.getMonth()-i+1,1);
+    meses.push({l:d.toLocaleDateString("es-CL",{month:"short"}).replace(".",""),v:cs.filter(c=>c.estado==="Entregada"&&fechaEntrega(c)>=+d&&fechaEntrega(c)<+f).reduce((s,c)=>s+num(c.resultado.total),0)});}
+  const mx=Math.max(...meses.map(m=>m.v),1);
+  $("#t-meses").innerHTML=meses.map(m=>`<div class="bar-row"><span>${esc(m.l)}</span><div class="t"><i style="width:${m.v?Math.max(2,m.v/mx*100).toFixed(1):0}%"></i></div><span>${m.v?compacto(m.v):"—"}</span></div>`).join("");
+  // top productos del periodo
+  const g={};
+  ent.forEach(c=>{const k=c.productoId||("n:"+String(c.producto||"Sin nombre").trim().toLowerCase());
+    g[k]=g[k]||{n:c.producto||"Sin nombre",u:0,m:0,p:0};g[k].u+=num(c.resultado.cant);g[k].m+=num(c.resultado.total);g[k].p+=gananciaDe(c);});
+  const top=Object.values(g).sort((x,y)=>y.m-x.m).slice(0,5);
+  $("#t-top").innerHTML=top.length?`<table class="bd">${top.map(t=>`<tr><td>${esc(t.n)}<br><small style="color:var(--muted)">${t.u} u. · ganancia ${compacto(t.p)}</small></td><td>${compacto(t.m)}</td></tr>`).join("")}</table>`
+    :`<div class="hint">Sin pedidos entregados en este periodo.</div>`;
+  // precisión del laminador (todo el historial)
+  const conG=cs.filter(c=>num(c.real&&c.real.gramos)>0&&c.items.reduce((s,i)=>s+num(i.gramos),0)>0);
+  const conH=cs.filter(c=>num(c.real&&c.real.horas)>0&&num(c.horas)>0);
+  const rg=conG.length?conG.reduce((s,c)=>s+num(c.real.gramos)/c.items.reduce((t,i)=>t+num(i.gramos),0),0)/conG.length-1:null;
+  const rh=conH.length?conH.reduce((s,c)=>s+num(c.real.horas)/num(c.horas),0)/conH.length-1:null;
+  const frase=(v,q)=>v==null?"":`<tr><td>${q}</td><td class="cmp ${v>0.005?"neg":"pos"}">${v>=0?"+":"−"}${pct(Math.abs(v))}</td></tr>`;
+  let ph="";
+  if(rg==null&&rh==null) ph=`<div class="hint">Cuando anotes gramos u horas reales en los pedidos (Historial → Producción), aquí verás cuánto se desvía lo real de lo que estima el laminador.</div>`;
+  else{
+    ph=`<table class="bd">${frase(rg,`Filamento real vs. estimado (${conG.length} pedidos)`)}${frase(rh,`Tiempo real vs. estimado (${conH.length} pedidos)`)}</table>`;
+    const sug=rg!=null&&rg>0.005?Math.round(rg*100):null;
+    if(sug!=null&&conG.length>=3&&sug!==num(S().falla)) ph+=`<div class="hint">Tu reserva por fallas actual es ${num(S().falla)} %. Si la subes a ${sug} %, tus precios cubren el filamento extra que realmente usas.</div><div class="actions"><button id="t-aplicarFalla">Usar ${sug} % como reserva por fallas</button></div>`;
+    else if(conG.length<3) ph+=`<div class="hint">Con 3 o más pedidos con gramos reales podrás ajustar la reserva por fallas desde aquí.</div>`;
+    else ph+=`<div class="hint">Tu reserva por fallas (${num(S().falla)} %) ya cubre el filamento que realmente usas.</div>`;
+  }
+  $("#t-precision").innerHTML=ph;
+  const bt=$("#t-aplicarFalla");
+  if(bt) bt.onclick=()=>{S().falla=Math.round(rg*100);guardar();toast(`Reserva por fallas: ${S().falla} %`);renderTaller();pintarForm();};
+  renderCarretes();
+}
+
 /* ================= Historial ================= */
 $("#h-estado").innerHTML+=ESTADOS.map(e=>`<option>${e}</option>`).join("");
 $("#h-buscar").addEventListener("input",renderHistorial);
@@ -970,7 +1222,7 @@ function renderDetalle(){
   const c=db.cotizaciones.find(x=>x.uid===abierto);if(!c){cerrarDetalle();return;}
   const r=c.resultado, re=calcularReal(c);
   const items=c.items.map((it,i)=>`<tr><td>${esc(it.nombre)}${it.color?" · "+esc(it.color):""}<br><small style="color:var(--muted)">${clp(it.precioKg)}/kg</small></td>
-     <td>${num(it.gramos).toLocaleString("es-CL")} g</td><td><input data-lote="${i}" value="${esc(it.lote)}" placeholder="Lote / carrete"></td></tr>`).join("");
+     <td>${num(it.gramos).toLocaleString("es-CL")} g</td><td><select data-car="${i}" aria-label="Carrete">${optsCarrete(it.filId,it.carreteId,true)}</select>${!it.carreteId&&it.lote?`<small style="color:var(--muted)">Lote anotado: ${esc(it.lote)}</small>`:""}</td></tr>`).join("");
   const hh=Math.floor(num(c.horas)+1e-9), mm=Math.round((num(c.horas)-hh)*60);
   $("#detallePanel").innerHTML=`
     <div class="bar"><h3>${esc(c.id)}</h3><button class="ghost" id="dCerrar">Cerrar</button></div>
@@ -1017,20 +1269,29 @@ function renderDetalle(){
   $("#dCerrar").onclick=cerrarDetalle;
   $("#detallePanel .steps").onclick=e=>{
     const b=e.target.closest("[data-estado]");if(!b||b.dataset.estado===c.estado)return;
-    const prev=c.estado;c.estado=b.dataset.estado;evento(c,"estado",`Estado: ${prev} → ${c.estado}`);guardar();renderDetalle();
+    const prev=c.estado,antes=consumoDe(c);c.estado=b.dataset.estado;
+    if(["Impresa","Entregada"].includes(c.estado)&&!c.impresaEn)c.impresaEn=Date.now();
+    if(c.estado==="Entregada")c.entregadaEn=Date.now();
+    evento(c,"estado",`Estado: ${prev} → ${c.estado}`);logStock(c,antes);guardar();renderDetalle();
+    if(["Impresa","Entregada"].includes(c.estado)&&c.items.some(i=>!i.carreteId&&db.carretes.some(k=>k.filId===i.filId&&!k.archivado)))
+      toast("Asigna el carrete en Producción para descontar el stock");
   };
   $("#dGuardarProd").onclick=()=>{
-    const cambios=[];
+    const cambios=[],antes=consumoDe(c);
     const imp=$("#dImp").value;if(imp!==c.impresora){cambios.push(`impresora ${imp}`);c.impresora=imp;}
     const gr=$("#dGr").value.trim(), hr=$("#dHr").value.trim();
     if(gr!==String(c.real.gramos??"")){cambios.push(`gramos reales ${gr||"—"}`);c.real.gramos=gr;}
     if(hr!==String(c.real.horas??"")){cambios.push(`horas reales ${hr||"—"}`);c.real.horas=hr;}
-    document.querySelectorAll("#detallePanel [data-lote]").forEach(inp=>{
-      const it=c.items[+inp.dataset.lote];const v=inp.value.trim();
-      if(v!==(it.lote||"")){cambios.push(`lote ${it.nombre}: ${v||"—"}`);it.lote=v;}
+    document.querySelectorAll("#detallePanel [data-car]").forEach(sel=>{
+      const it=c.items[+sel.dataset.car];const v=sel.value;
+      if(v!==(it.carreteId||"")){
+        const k=db.carretes.find(x=>x.id===v);
+        cambios.push(`${it.nombre}: ${k?"carrete "+(k.lote||"s/n"):"sin carrete"}`);
+        it.carreteId=v;if(k)it.lote=k.lote||"s/n";
+      }
     });
     if(!cambios.length){toast("Sin cambios");return;}
-    evento(c,"produccion","Producción: "+cambios.join(", "));guardar();renderDetalle();toast("Datos de producción guardados");
+    evento(c,"produccion","Producción: "+cambios.join(", "));logStock(c,antes);guardar();renderDetalle();toast("Datos de producción guardados");
   };
   $("#dAddNota").onclick=()=>{const v=$("#dNota").value.trim();if(!v)return;evento(c,"nota",v);guardar();renderDetalle();};
   $("#dNota").onkeydown=e=>{if(e.key==="Enter")$("#dAddNota").click();};
@@ -1076,7 +1337,7 @@ document.getElementById("tab-ajustes").addEventListener("change",e=>{
   if(el.dataset.s){
     const k=el.dataset.s;
     let v=el.type==="checkbox"?el.checked:el.value;
-    if(["consumoKw","tarifaKwh","tarifaMaquina","valorHora","falla","comision","ganancia","redondeo","densidad"].includes(k)) v=num(v);
+    if(["consumoKw","tarifaKwh","tarifaMaquina","valorHora","falla","comision","ganancia","redondeo","densidad","stockMinimo"].includes(k)) v=num(v);
     S()[k]=v;guardar();
     if(k==="ganancia"&&borrador) borrador.ganancia=null;
   }
@@ -1128,6 +1389,7 @@ $("#fileImport").onchange=async e=>{
     db.settings=imp.settings;db.filamentos=imp.filamentos;
     db.cotizaciones=[...db.cotizaciones,...nuevas].sort((a,b)=>b.creada-a.creada);
     db.catalogo=[...db.catalogo,...prodNuevos];
+    if(Array.isArray(d.carretes)) db.carretes=[...db.carretes,...d.carretes.filter(k=>!db.carretes.some(x=>x.id===k.id))];
     db.seq=Math.max(db.seq,imp.seq);
     if(d.fotos&&typeof d.fotos==="object") for(const [k,v] of Object.entries(d.fotos)){if(typeof v==="string"&&v.startsWith("data:image/"))await fotoSet(k,v);}
     guardar();renderAjustes();borrador=nuevoBorrador();pintarForm();toast(`${nuevas.length} cotizaciones y ${prodNuevos.length} productos restaurados`);

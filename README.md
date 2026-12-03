@@ -23,7 +23,12 @@ Funciona sin internet, en el teléfono (como app instalable) y en Windows (con i
   El precio del catálogo se recalcula con tus costos actuales.
 - **Imagen de cotización (v1.1):** genera una imagen de 1080×1350 con tu logo, la foto del producto y el precio,
   lista para enviar por WhatsApp o Instagram. El logo y los textos se configuran en Ajustes.
-- **Datos:** se guardan en cada dispositivo (el respaldo incluye el catálogo y las fotos). Puedes exportarlos a Excel (CSV) y descargar un respaldo .json
+- **Inventario de carretes (v1.2):** registra tus carretes abiertos y asígnalos a cada pedido. Al pasar a «Impresa» o «Entregada»
+  se descuentan los gramos (reales si los anotaste); si el pedido vuelve atrás, el filamento regresa al stock. Puedes corregir el stock
+  pesando el carrete, y la app avisa cuando queda poco o cuando un pedido necesita más filamento del que tienes.
+- **Panel del taller (v1.2):** vendido, ganancia y margen real, ticket promedio, aceptación, pedidos por entregar, ventas por mes,
+  productos más vendidos y precisión del laminador (con botón para ajustar la reserva por fallas según lo que realmente usas).
+- **Datos:** se guardan en cada dispositivo (el respaldo incluye el catálogo, las fotos y los carretes). Puedes exportarlos a Excel (CSV) y descargar un respaldo .json
   para restaurarlo en otro dispositivo.
 
 ## Instalar
