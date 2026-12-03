@@ -1418,7 +1418,7 @@ $("#btnReset").onclick=async()=>{
 // Cada registro (ajustes, contador, filamento, producto, carrete, cotización, foto) se sincroniza por separado.
 // Gana el cambio más reciente de cada registro; el servidor descarta escrituras más antiguas que las que ya tiene.
 const SYNC_KEY="calc3d.sync";
-const SYNC_DEFAULT={url:"",key:""}; // se completan al configurar el proyecto
+const SYNC_DEFAULT={url:"https://vfkfitcpdtlwxysnwstr.supabase.co",key:"sb_publishable_xA9Hskw_N_3PCvqqya0srw_BjHRDoiZ"}; // clave pública: los datos los protegen las reglas RLS
 var sync=(()=>{try{return JSON.parse(localStorage.getItem(SYNC_KEY))||{};}catch(e){return {};}})();
 sync.meta=sync.meta||{};
 function syncCfg(){const url=(sync.url||SYNC_DEFAULT.url||"").replace(/\/+$/,""),key=sync.key||SYNC_DEFAULT.key||"";return url&&key?{url,key}:null;}
@@ -1594,7 +1594,7 @@ function renderSyncBox(){
       <div class="full"><label for="syPass">Contraseña</label><input id="syPass" type="password" autocomplete="current-password"></div></div>
       <div class="actions"><button class="primary" id="syEntrar">Iniciar sesión</button><button id="syCrear">Crear cuenta</button></div>
       <div class="hint" id="syMsg"></div>
-      <details style="margin-top:8px"><summary class="hint">Proyecto de Supabase</summary><p class="hint">${esc(cfg.url)}</p><button class="ghost" id="syCambiar">Cambiar proyecto</button></details>`;
+      <details style="margin-top:8px"><summary class="hint">Proyecto de Supabase</summary><p class="hint">${esc(cfg.url)}</p><button class="ghost" id="syCambiar">Usar otro proyecto</button></details>`;
     const leer=()=>({email:$("#syMail").value.trim(),password:$("#syPass").value});
     const msg=t=>{$("#syMsg").textContent=t;};
     $("#syEntrar").onclick=async()=>{
@@ -1606,9 +1606,9 @@ function renderSyncBox(){
     $("#syCrear").onclick=async()=>{
       const d=leer();if(!d.email||d.password.length<8){msg("Usa tu correo y una contraseña de al menos 8 caracteres.");return;}
       msg("Creando cuenta…");
-      try{const j=await sbFetch("/auth/v1/signup",{method:"POST",body:JSON.stringify(d)});
+      try{const j=await sbFetch("/auth/v1/signup?redirect_to="+encodeURIComponent("https://cronoschl.github.io/calculadora-3d/"),{method:"POST",body:JSON.stringify(d)});
         if(j&&j.access_token)iniciarSesion(j,d.email);
-        else{sync.ultimoCorreo=d.email;guardarSync();msg("Cuenta creada. Te llegó un correo de Supabase: abre el enlace para confirmarla y luego pulsa «Iniciar sesión».");}}
+        else{sync.ultimoCorreo=d.email;guardarSync();msg("Cuenta creada. Te llegó un correo de Supabase: abre el enlace para confirmarla (si la página que se abre no carga, no importa: la cuenta igual queda confirmada) y luego vuelve aquí y pulsa «Iniciar sesión».");}}
       catch(e){msg(/already registered|already exists/i.test(e.message)?"Ese correo ya tiene cuenta: usa «Iniciar sesión».":e.message);}
     };
     $("#syCambiar").onclick=()=>{sync.url="";sync.key="";guardarSync();renderSyncBox();pintarSync();};
