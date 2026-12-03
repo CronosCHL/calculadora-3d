@@ -28,6 +28,9 @@ Funciona sin internet, en el teléfono (como app instalable) y en Windows (con i
   pesando el carrete, y la app avisa cuando queda poco o cuando un pedido necesita más filamento del que tienes.
 - **Panel del taller (v1.2):** vendido, ganancia y margen real, ticket promedio, aceptación, pedidos por entregar, ventas por mes,
   productos más vendidos y precisión del laminador (con botón para ajustar la reserva por fallas según lo que realmente usas).
+- **Sincronización (v2.0):** con una cuenta (correo y contraseña) el teléfono y el PC comparten cotizaciones, catálogo, fotos,
+  carretes y ajustes a través de Supabase. Funciona sin internet y sincroniza al volver la conexión; si dos dispositivos editan
+  lo mismo, gana el cambio más reciente de cada registro. Sin cuenta, la app sigue funcionando solo en el dispositivo.
 - **Datos:** se guardan en cada dispositivo (el respaldo incluye el catálogo, las fotos y los carretes). Puedes exportarlos a Excel (CSV) y descargar un respaldo .json
   para restaurarlo en otro dispositivo.
 
@@ -49,6 +52,7 @@ Las cotizaciones de cada dispositivo son independientes. Para pasarlas de uno a 
 | `docs/` | La app (`index.html`, `manifest.webmanifest`, `sw.js`, `icons/`). GitHub Pages la publica desde aquí. |
 | `src-tauri/` | Envoltorio de escritorio con [Tauri 2](https://tauri.app) que genera el instalador de Windows. |
 | `.github/workflows/` | Compilación automática del `.exe` en GitHub Actions. |
+| `supabase/esquema.sql` | Tabla, permisos (RLS) y regla de "gana el más reciente" para la sincronización. |
 
 ## Publicar una versión nueva
 

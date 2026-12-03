@@ -27,7 +27,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 16px 8px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
 header .logo{width:32px;height:32px;border-radius:9px;background:var(--accent);display:grid;place-items:center;flex:none}
 header h1{font-size:17px;margin:0;line-height:1.1}
-header small{color:var(--muted);font-size:12px}
+header small{color:var(--muted);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 main{max-width:760px;margin:0 auto;padding:12px}
 .tab{display:none}.tab.on{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
@@ -140,13 +140,17 @@ nav.tabs svg{width:22px;height:22px}
 .carrete small{color:var(--muted)}
 .chip.bajo{background:#FFF3D6;color:var(--warn)}
 .chip.vacio{background:#FBE5E5;color:var(--bad)}
+.sync-chip{flex:none;min-height:30px;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--muted);max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sync-chip:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--muted);vertical-align:1px}
+.sync-chip.ok:before{background:var(--ok)}.sync-chip.run:before{background:var(--warn)}.sync-chip.err{color:var(--bad)}.sync-chip.err:before{background:var(--bad)}
 .img-cot{width:100%;height:auto;border-radius:12px;border:1px solid var(--line);display:block}
 </style>
 </head>
 <body>
 <header>
   <div class="logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 64 64"><path d="M32 8 54 20v24L32 56 10 44V20z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M10 20l22 12 22-12M32 32v24" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg></div>
-  <div><h1>Calculadora 3D</h1><small>Full3DPuq · cotizaciones e impresión</small></div>
+  <div style="flex:1;min-width:0"><h1>Calculadora 3D</h1><small>Full3DPuq · cotizaciones e impresión</small></div>
+  <button class="sync-chip off" id="syncChip" type="button">Solo en este dispositivo</button>
 </header>
 
 <main>
@@ -253,6 +257,10 @@ nav.tabs svg{width:22px;height:22px}
   <!-- ============ AJUSTES ============ -->
   <section class="tab" id="tab-ajustes">
     <div class="card">
+      <h2>Sincronización entre dispositivos</h2>
+      <div id="syncBox"></div>
+    </div>
+    <div class="card">
       <h2>Costos del taller</h2>
       <div class="grid">
         <div class="unit"><label for="s-consumoKw">Consumo de la impresora</label><input id="s-consumoKw" data-s="consumoKw" inputmode="decimal"><span>kW</span></div>
@@ -335,7 +343,7 @@ nav.tabs svg{width:22px;height:22px}
       <div class="hint">Los datos se guardan solo en este dispositivo. Descarga un respaldo de vez en cuando; con él puedes pasar tu historial del teléfono al PC.</div>
       <div class="actions"><button class="danger ghost" id="btnReset">Borrar todos los datos</button></div>
     </div>
-    <p class="hint" style="text-align:center">Calculadora 3D v1.2</p>
+    <p class="hint" style="text-align:center">Calculadora 3D v2.0</p>
   </section>
 </main>
 
@@ -441,6 +449,7 @@ function guardar(){
   try{localStorage.setItem(KEY,JSON.stringify(db));}
   catch(e){almacenOK=false;memoria=db;}
   document.getElementById("storageBanner").style.display=almacenOK?"none":"block";
+  if(typeof marcarCambios==="function") marcarCambios();
 }
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const S=()=>db.settings;
@@ -669,8 +678,8 @@ async function fotoGet(k){
   if(fotosMem.has(k)) return fotosMem.get(k);
   try{const v=await idbReq("readonly",s=>s.get(k));if(v)fotosMem.set(k,v);return v||null;}catch(e){return null;}
 }
-async function fotoSet(k,v){fotosMem.set(k,v);try{await idbReq("readwrite",s=>{s.put(v,k);});}catch(e){}}
-async function fotoDel(k){fotosMem.delete(k);try{await idbReq("readwrite",s=>{s.delete(k);});}catch(e){}}
+async function fotoSet(k,v){fotosMem.set(k,v);try{await idbReq("readwrite",s=>{s.put(v,k);});}catch(e){}marcarFoto(k,v);}
+async function fotoDel(k){fotosMem.delete(k);try{await idbReq("readwrite",s=>{s.delete(k);});}catch(e){}marcarFoto(k,null);}
 async function fotosTodas(){
   try{return await idb().then(d=>new Promise((res,rej)=>{const out={};const q=d.transaction("fotos").objectStore("fotos").openCursor();
     q.onsuccess=()=>{const c=q.result;if(c){out[c.key]=c.value;c.continue();}else res(out);};q.onerror=()=>rej(q.error);}));}
@@ -1313,6 +1322,7 @@ function renderDetalle(){
 
 /* ================= Ajustes ================= */
 function renderAjustes(){
+  renderSyncBox();
   document.querySelectorAll("[data-s]").forEach(el=>{
     const v=S()[el.dataset.s];
     if(el.type==="checkbox") el.checked=!!v; else el.value=v;
@@ -1396,13 +1406,242 @@ $("#fileImport").onchange=async e=>{
   }catch(err){toast("El archivo no es un respaldo válido");}
 };
 $("#btnReset").onclick=async()=>{
-  if(!await confirmar("¿Borrar todas las cotizaciones, productos, fotos, filamentos y ajustes de este dispositivo? Descarga un respaldo antes. No se puede deshacer.","Borrar todo"))return;
+  const enLinea=!!sync.sesion;
+  if(!await confirmar(enLinea
+    ?"¿Borrar los datos de este dispositivo? Se cerrará la sesión aquí; tus datos en la nube y en tus otros dispositivos no se tocan."
+    :"¿Borrar todas las cotizaciones, productos, fotos, filamentos y ajustes de este dispositivo? Descarga un respaldo antes. No se puede deshacer.","Borrar"))return;
+  if(enLinea) cerrarSesionLocal();
   db=structuredClone(DEFAULT);await fotosBorrar();guardar();renderAjustes();borrador=nuevoBorrador();pintarForm();toast("Datos borrados");
 };
+
+/* ================= Sincronización (Supabase) ================= */
+// Cada registro (ajustes, contador, filamento, producto, carrete, cotización, foto) se sincroniza por separado.
+// Gana el cambio más reciente de cada registro; el servidor descarta escrituras más antiguas que las que ya tiene.
+const SYNC_KEY="calc3d.sync";
+const SYNC_DEFAULT={url:"",key:""}; // se completan al configurar el proyecto
+var sync=(()=>{try{return JSON.parse(localStorage.getItem(SYNC_KEY))||{};}catch(e){return {};}})();
+sync.meta=sync.meta||{};
+function syncCfg(){const url=(sync.url||SYNC_DEFAULT.url||"").replace(/\/+$/,""),key=sync.key||SYNC_DEFAULT.key||"";return url&&key?{url,key}:null;}
+function guardarSync(){try{localStorage.setItem(SYNC_KEY,JSON.stringify(sync));}catch(e){}}
+function fnv(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36)+s.length.toString(36);}
+function registrosLocales(){
+  const o={"ajustes:s":db.settings,"contador:seq":{seq:db.seq}};
+  db.filamentos.forEach(x=>o["filamento:"+x.id]=x);
+  db.catalogo.forEach(x=>o["producto:"+x.id]=x);
+  db.carretes.forEach(x=>o["carrete:"+x.id]=x);
+  db.cotizaciones.forEach(x=>o["cotizacion:"+x.uid]=x);
+  return o;
+}
+function marcarCambios(){
+  if(!sync.sesion||!sync.listo) return;
+  const now=Date.now(),loc=registrosLocales(),M=sync.meta;let n=0;
+  for(const [k,v] of Object.entries(loc)){const h=fnv(JSON.stringify(v));if(!M[k]||M[k].h!==h||M[k].b){M[k]={h,t:Math.max(now,(M[k]?.t||0)+1),s:M[k]?.s||0,b:false};n++;}}
+  for(const k of Object.keys(M)){if(!k.startsWith("foto:")&&!(k in loc)&&!M[k].b){M[k]={h:"",t:Math.max(now,M[k].t+1),s:M[k].s||0,b:true};n++;}}
+  if(n){guardarSync();programarSync();}
+}
+function marcarFoto(k,v){
+  if(!sync.sesion||!sync.listo) return;
+  const M=sync.meta,key="foto:"+k,old=M[key];
+  M[key]={h:v?fnv(v):"",t:Math.max(Date.now(),(old?.t||0)+1),s:old?.s||0,b:!v};guardarSync();programarSync();
+}
+function pendientes(){return Object.entries(sync.meta).filter(([k,m])=>m.t>(m.s||0));}
+// --- red ---
+async function sbFetch(ruta,op={}){
+  const c=syncCfg();if(!c) throw new Error("Falta configurar Supabase");
+  const r=await fetch(c.url+ruta,{...op,headers:{apikey:c.key,"Content-Type":"application/json",...(op.headers||{})}});
+  const txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null;}catch(e){}
+  if(!r.ok){const m=j&&(j.error_description||j.msg||j.message||j.error)||("Error "+r.status);const e=new Error(m);e.status=r.status;throw e;}
+  return j;
+}
+function guardarSesion(j){
+  sync.sesion={access_token:j.access_token,refresh_token:j.refresh_token,expira:Date.now()+(num(j.expires_in)||3600)*1000,
+    usuario:{id:j.user?.id||sync.sesion?.usuario?.id,email:j.user?.email||sync.sesion?.usuario?.email}};
+  guardarSync();
+}
+async function token(){
+  if(!sync.sesion) throw new Error("Sin sesión");
+  if(sync.sesion.expira-60000<Date.now()){
+    try{guardarSesion(await sbFetch("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:JSON.stringify({refresh_token:sync.sesion.refresh_token})}));}
+    catch(e){if(e.status&&e.status<500){sync.sesion=null;sync.listo=false;guardarSync();pintarSync();throw new Error("La sesión expiró; vuelve a iniciar sesión");}throw e;}
+  }
+  return sync.sesion.access_token;
+}
+async function rest(ruta,op={}){const t=await token();return sbFetch("/rest/v1/"+ruta,{...op,headers:{Authorization:"Bearer "+t,...(op.headers||{})}});}
+// --- aplicar registros que llegan de la nube ---
+async function aplicarRemoto(row){
+  const k=row.tipo+":"+row.id,M=sync.meta,m=M[k];
+  if(row.tipo==="contador"){const v=num(row.data&&row.data.seq);if(v>db.seq)db.seq=v;M[k]={h:fnv(JSON.stringify({seq:db.seq})),t:Math.max(row.t,m?.t||0),s:Math.max(row.t,m?.s||0),b:false};return v>0;}
+  if(m&&m.t>=num(row.t)) return false;
+  const borrar=row.borrado||row.data==null;
+  if(row.tipo==="foto"){
+    if(borrar){fotosMem.delete(row.id);try{await idbReq("readwrite",s=>{s.delete(row.id);});}catch(e){}}
+    else{fotosMem.set(row.id,row.data);try{await idbReq("readwrite",s=>{s.put(row.data,row.id);});}catch(e){}}
+    M[k]={h:borrar?"":fnv(row.data),t:num(row.t),s:num(row.t),b:borrar};return true;
+  }
+  if(row.tipo==="ajustes"){if(!borrar)db.settings={...DEFAULT.settings,...row.data};}
+  else{
+    const arr={filamento:"filamentos",producto:"catalogo",carrete:"carretes",cotizacion:"cotizaciones"}[row.tipo];if(!arr) return false;
+    const campo=row.tipo==="cotizacion"?"uid":"id",i=db[arr].findIndex(x=>x[campo]===row.id);
+    if(borrar){if(i>=0)db[arr].splice(i,1);}
+    else if(i>=0) db[arr][i]=row.data; else db[arr].push(row.data);
+    if(arr==="cotizaciones") db.cotizaciones.sort((a,b)=>num(b.creada)-num(a.creada));
+  }
+  M[k]={h:borrar?"":fnv(JSON.stringify(row.data)),t:num(row.t),s:num(row.t),b:borrar};
+  return true;
+}
+function resolverCodigosDuplicados(){
+  const vistos=new Map();let cambio=false;
+  [...db.cotizaciones].sort((a,b)=>num(a.creada)-num(b.creada)).forEach(c=>{
+    if(vistos.has(c.id)&&vistos.get(c.id)!==c.uid){
+      db.seq+=1;const nuevo=`${String(c.id).replace(/-\d+$/,"")}-${String(db.seq).padStart(4,"0")}`;
+      c.eventos=c.eventos||[];c.eventos.push({t:Date.now(),tipo:"nota",texto:`Código cambiado de ${c.id} a ${nuevo}: otro dispositivo usó el mismo número`});
+      c.id=nuevo;c.actualizada=Date.now();cambio=true;
+    }
+    vistos.set(c.id,c.uid);
+  });
+  return cambio;
+}
+// --- ciclo de sincronización ---
+let syncCorriendo=false,syncOtraVez=false,syncTimer=null,syncError="";
+function programarSync(ms=2500){clearTimeout(syncTimer);syncTimer=setTimeout(sincronizar,ms);}
+async function sincronizar(){
+  if(!sync.sesion||!syncCfg()) {pintarSync();return;}
+  if(syncCorriendo){syncOtraVez=true;return;}
+  syncCorriendo=true;syncError="";pintarSync();
+  try{
+    // 1) bajar lo nuevo de la nube (con 5 s de solape para no perder escrituras simultáneas)
+    let desde=sync.cursor?new Date(new Date(sync.cursor).getTime()-5000).toISOString():"1970-01-01T00:00:00Z",cambios=0,maxAct=sync.cursor||null;
+    for(let vuelta=0;vuelta<200;vuelta++){
+      const filas=await rest(`registros?select=tipo,id,data,t,borrado,actualizado&actualizado=gte.${encodeURIComponent(desde)}&order=actualizado.asc,tipo.asc,id.asc&limit=100&offset=${vuelta*100}`);
+      for(const f of filas){if(await aplicarRemoto(f))cambios++;if(!maxAct||f.actualizado>maxAct)maxAct=f.actualizado;}
+      if(filas.length<100)break;
+    }
+    if(cambios){
+      _cons=null;try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}
+    }
+    sync.cursor=maxAct;
+    const primera=!sync.listo;
+    if(primera){sync.listo=true;}
+    if(resolverCodigosDuplicados()) try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}
+    guardarSync();
+    marcarCambios(); // registra lo que existe solo en este dispositivo (y los códigos corregidos)
+    if(primera){const fs=await fotosTodas();for(const [k,v] of Object.entries(fs)){if(!sync.meta["foto:"+k])sync.meta["foto:"+k]={h:fnv(v),t:Date.now(),s:0,b:false};}guardarSync();}
+    // 2) subir lo pendiente, en tandas de hasta ~800 KB
+    const uidU=sync.sesion.usuario.id;
+    const pend=pendientes();let tanda=[],peso=0;
+    const enviar=async()=>{
+      if(!tanda.length)return;
+      await rest("registros?on_conflict=user_id,tipo,id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},
+        body:JSON.stringify(tanda.map(x=>x.fila))});
+      tanda.forEach(x=>{const m=sync.meta[x.k];if(m&&m.t===x.t)m.s=x.t;else if(m)m.s=Math.max(m.s||0,x.t);});
+      guardarSync();tanda=[];peso=0;
+    };
+    const loc=registrosLocales();
+    for(const [k,m] of pend){
+      const i=k.indexOf(":"),tipo=k.slice(0,i),id=k.slice(i+1);
+      let data=null;
+      if(!m.b){data=tipo==="foto"?await fotoGet(id):loc[k];if(data==null){m.s=m.t;continue;}}
+      const fila={user_id:uidU,tipo,id,data:m.b?null:data,t:m.t,borrado:!!m.b};
+      const p=tipo==="foto"?String(data||"").length:JSON.stringify(fila).length;
+      if(peso+p>800000) await enviar();
+      tanda.push({k,t:m.t,fila});peso+=p;
+    }
+    await enviar();
+    sync.ultimo=Date.now();guardarSync();
+    if(cambios) refrescarVista();
+  }catch(e){
+    syncError=navigator.onLine===false?"Sin conexión":(e.message||"Error al sincronizar");
+  }finally{
+    syncCorriendo=false;pintarSync();
+    if(syncOtraVez){syncOtraVez=false;programarSync(500);}
+  }
+}
+function refrescarVista(){
+  const enfocado=document.activeElement&&["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName);
+  const tab=document.querySelector(".tab.on")?.id;
+  if($("#detalle").classList.contains("on")){if(abierto&&!enfocado)renderDetalle();}
+  if(tab==="tab-historial")renderHistorial();
+  if(tab==="tab-catalogo")renderCatalogo();
+  if(tab==="tab-taller")renderTaller();
+  if(tab==="tab-ajustes"&&!enfocado)renderAjustes();
+  if(tab==="tab-cotizar"&&!enfocado){renderSelCatalogo();pintarItems();recalcular();}
+}
+function hace(t){const s=Math.round((Date.now()-t)/1000);return s<60?"hace un momento":s<3600?`hace ${Math.round(s/60)} min`:fecha(t);}
+function pintarSync(){
+  const ch=$("#syncChip"),cfg=syncCfg();
+  let txt="",cls="";
+  if(!cfg||!sync.sesion){txt="Solo en este dispositivo";cls="off";}
+  else if(syncCorriendo){txt="Sincronizando…";cls="run";}
+  else if(syncError){txt=syncError;cls="err";}
+  else{const p=pendientes().length;txt=p?`${p} cambio${p>1?"s":""} por subir`:"Sincronizado";cls=p?"run":"ok";}
+  ch.textContent=txt;ch.className="sync-chip "+cls;
+  const box=$("#syncBox");if(!box||!$("#tab-ajustes").classList.contains("on"))return;
+  renderSyncBox();
+}
+function renderSyncBox(){
+  const box=$("#syncBox"),cfg=syncCfg();
+  if(!cfg){
+    box.innerHTML=`<p class="hint" style="margin-top:0">Falta conectar la app con tu proyecto de Supabase.</p>
+      <div class="grid"><div class="full"><label for="syUrl">URL del proyecto</label><input id="syUrl" placeholder="https://xxxx.supabase.co" value="${esc(sync.url||"")}"></div>
+      <div class="full"><label for="syKey">Clave pública (anon o publishable)</label><input id="syKey" value="${esc(sync.key||"")}"></div></div>
+      <div class="actions"><button class="primary" id="syCfg">Guardar</button></div>`;
+    $("#syCfg").onclick=()=>{sync.url=$("#syUrl").value.trim();sync.key=$("#syKey").value.trim();guardarSync();renderSyncBox();pintarSync();};
+    return;
+  }
+  if(!sync.sesion){
+    box.innerHTML=`<p class="hint" style="margin-top:0">Inicia sesión con la misma cuenta en el teléfono y en el PC para ver las mismas cotizaciones, productos y carretes en ambos.</p>
+      <div class="grid"><div class="full"><label for="syMail">Correo</label><input id="syMail" type="email" autocomplete="username" value="${esc(sync.ultimoCorreo||"")}"></div>
+      <div class="full"><label for="syPass">Contraseña</label><input id="syPass" type="password" autocomplete="current-password"></div></div>
+      <div class="actions"><button class="primary" id="syEntrar">Iniciar sesión</button><button id="syCrear">Crear cuenta</button></div>
+      <div class="hint" id="syMsg"></div>
+      <details style="margin-top:8px"><summary class="hint">Proyecto de Supabase</summary><p class="hint">${esc(cfg.url)}</p><button class="ghost" id="syCambiar">Cambiar proyecto</button></details>`;
+    const leer=()=>({email:$("#syMail").value.trim(),password:$("#syPass").value});
+    const msg=t=>{$("#syMsg").textContent=t;};
+    $("#syEntrar").onclick=async()=>{
+      const d=leer();if(!d.email||!d.password){msg("Escribe tu correo y contraseña.");return;}
+      msg("Entrando…");
+      try{const j=await sbFetch("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify(d)});iniciarSesion(j,d.email);}
+      catch(e){msg(/invalid login/i.test(e.message)?"Correo o contraseña incorrectos.":/not confirmed/i.test(e.message)?"Falta confirmar el correo: abre el enlace que te llegó y vuelve a intentarlo.":e.message);}
+    };
+    $("#syCrear").onclick=async()=>{
+      const d=leer();if(!d.email||d.password.length<8){msg("Usa tu correo y una contraseña de al menos 8 caracteres.");return;}
+      msg("Creando cuenta…");
+      try{const j=await sbFetch("/auth/v1/signup",{method:"POST",body:JSON.stringify(d)});
+        if(j&&j.access_token)iniciarSesion(j,d.email);
+        else{sync.ultimoCorreo=d.email;guardarSync();msg("Cuenta creada. Te llegó un correo de Supabase: abre el enlace para confirmarla y luego pulsa «Iniciar sesión».");}}
+      catch(e){msg(/already registered|already exists/i.test(e.message)?"Ese correo ya tiene cuenta: usa «Iniciar sesión».":e.message);}
+    };
+    $("#syCambiar").onclick=()=>{sync.url="";sync.key="";guardarSync();renderSyncBox();pintarSync();};
+    return;
+  }
+  const p=pendientes().length;
+  box.innerHTML=`<table class="bd"><tr><td>Cuenta</td><td>${esc(sync.sesion.usuario?.email||"")}</td></tr>
+    <tr><td>Última sincronización</td><td>${sync.ultimo?hace(sync.ultimo):"—"}</td></tr>
+    <tr><td>Cambios por subir</td><td>${p}</td></tr>${syncError?`<tr><td>Estado</td><td style="color:var(--bad)">${esc(syncError)}</td></tr>`:""}</table>
+    <div class="actions"><button class="primary" id="syAhora">Sincronizar ahora</button><button class="ghost" id="sySalir">Cerrar sesión aquí</button></div>
+    <div class="hint">Los cambios se suben solos unos segundos después de hacerlos, y se revisa la nube al abrir la app y cada minuto. Sin internet todo sigue funcionando; se sincroniza al volver la conexión.</div>`;
+  $("#syAhora").onclick=()=>sincronizar();
+  $("#sySalir").onclick=async()=>{
+    if(p&&!await confirmar(`Hay ${p} cambios sin subir. Si cierras sesión ahora no llegarán a tus otros dispositivos (siguen guardados en este). ¿Cerrar sesión igual?`,"Cerrar sesión"))return;
+    try{await sbFetch("/auth/v1/logout",{method:"POST",headers:{Authorization:"Bearer "+sync.sesion.access_token}});}catch(e){}
+    cerrarSesionLocal();toast("Sesión cerrada en este dispositivo");
+  };
+}
+function cerrarSesionLocal(){sync.sesion=null;sync.listo=false;sync.meta={};sync.cursor=null;sync.ultimo=null;guardarSync();pintarSync();if($("#tab-ajustes").classList.contains("on"))renderSyncBox();}
+function iniciarSesion(j,email){
+  sync.ultimoCorreo=email;sync.meta={};sync.cursor=null;sync.listo=false;guardarSesion(j);
+  toast("Sesión iniciada: sincronizando…");renderSyncBox();sincronizar();
+}
+$("#syncChip").onclick=()=>document.querySelector('#tabs [data-tab="ajustes"]').click();
+window.addEventListener("online",()=>programarSync(300));
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")programarSync(300);});
+setInterval(()=>{if(document.visibilityState==="visible"&&sync.sesion)sincronizar();},60000);
 
 /* ================= Inicio ================= */
 borrador=nuevoBorrador();pintarForm();
 guardar();
+pintarSync();
+if(sync.sesion) programarSync(400);
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
 if("serviceWorker" in navigator&&/^https:|^http:\/\/localhost/.test(location.href)){
   window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{});});
